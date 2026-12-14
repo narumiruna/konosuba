@@ -141,38 +141,139 @@ function score(
   }
 }
 
-export class SpellSound {
+// Band-limited wind on a slow swell. Both sources live on the same audio clock as the spell.
+function startWind(ctx: AudioContext, noise: AudioBuffer, destination: AudioNode) {
+  const wind = ctx.createBufferSource()
+  wind.buffer = noise
+  wind.loop = true
+  const filter = ctx.createBiquadFilter()
+  filter.type = "bandpass"
+  filter.frequency.value = 330
+  filter.Q.value = 0.55
+  const level = ctx.createGain()
+  level.gain.value = 0.095
+  const breeze = ctx.createOscillator()
+  breeze.frequency.value = 0.19
+  const depth = ctx.createGain()
+  depth.gain.value = 0.045
+  breeze.connect(depth).connect(level.gain)
+  wind.connect(filter).connect(level).connect(destination)
+  wind.start()
+  breeze.start()
+}
+
+function insects(ctx: AudioContext, destination: AudioNode) {
+  const start = ctx.currentTime
+  const pitch = 2550 + Math.random() * 680
+  for (let i = 0; i < 3; i++) {
+    const at = start + 0.07 * i
+    const chirp = ctx.createOscillator()
+    const envelope = ctx.createGain()
+    chirp.frequency.setValueAtTime(pitch, at)
+    chirp.frequency.linearRampToValueAtTime(pitch * 1.13, at + 0.036)
+    envelope.gain.setValueAtTime(0, at)
+    envelope.gain.linearRampToValueAtTime(0.012, at + 0.006)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, at + 0.039)
+    chirp.connect(envelope).connect(destination)
+    chirp.start(at)
+    chirp.stop(at + 0.04)
+  }
+}
+
+export class GameSound {
   private ctx?: AudioContext
   private noise?: AudioBuffer
+  private effects?: GainNode
+  private forest?: GainNode
   private cast?: ReturnType<typeof score>
+  private paused = false
+  private ducked = false
+  private nextChirp = 2.5
   enabled = true
+
+  unlock() {
+    if (this.paused || !window.AudioContext) return
+    if (!this.ctx) {
+      const ctx = new AudioContext()
+      this.ctx = ctx
+      this.noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
+      const data = this.noise.getChannelData(0)
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+      this.effects = ctx.createGain()
+      this.effects.gain.value = Number(this.enabled)
+      this.effects.connect(ctx.destination)
+      this.forest = ctx.createGain()
+      this.forest.gain.value = 0
+      this.forest.gain.setTargetAtTime(1, ctx.currentTime, 0.35)
+      this.forest.connect(this.effects)
+      startWind(ctx, this.noise, this.forest)
+    }
+    if (this.ctx.state !== "running") void this.ctx.resume().catch(() => {})
+  }
 
   toggle() {
     this.enabled = !this.enabled
     this.cast?.mute(!this.enabled)
+    if (this.ctx && this.effects) {
+      this.effects.gain.setTargetAtTime(Number(this.enabled), this.ctx.currentTime, 0.02)
+    }
+    if (this.enabled) this.unlock()
   }
+
   pause(paused: boolean) {
-    if (paused) void this.ctx?.suspend()
-    else void this.ctx?.resume()
+    this.paused = paused
+    const ctx = this.ctx
+    if (!ctx) return
+    void (paused ? ctx.suspend() : ctx.resume()).catch(() => {})
   }
+
   stop() {
     this.cast?.stop()
     this.cast = undefined
   }
+
   play(timing: Timing, distance: number, voice?: AudioBuffer) {
-    if (!window.AudioContext) return
+    this.unlock()
+    if (!this.ctx || !this.noise) return
     this.stop()
-    this.ctx ??= new AudioContext()
-    const ctx = this.ctx
-    void ctx.resume()
-    if (!this.noise) {
-      this.noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
-      const data = this.noise.getChannelData(0)
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-    }
-    this.cast = score(ctx, this.noise, voice, timing, distance)
+    this.cast = score(this.ctx, this.noise, voice, timing, distance)
     this.cast.mute(!this.enabled)
   }
+
+  footstep(running: boolean, grass: boolean) {
+    const { ctx, noise, effects } = this
+    if (!ctx || !noise || !effects || !this.enabled || this.paused || ctx.state !== "running") {
+      return
+    }
+    const now = ctx.currentTime
+    const length = grass ? 0.12 : 0.095
+    const source = ctx.createBufferSource()
+    source.buffer = noise
+    const filter = ctx.createBiquadFilter()
+    filter.type = "lowpass"
+    filter.frequency.setValueAtTime((grass ? 950 : 1850) * (0.85 + Math.random() * 0.3), now)
+    filter.frequency.exponentialRampToValueAtTime(grass ? 165 : 230, now + length)
+    const envelope = ctx.createGain()
+    envelope.gain.setValueAtTime(0, now)
+    envelope.gain.linearRampToValueAtTime(running ? 0.35 : 0.23, now + 0.006)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + length)
+    source.connect(filter).connect(envelope).connect(effects)
+    source.start(now, Math.random() * (noise.duration - length), length)
+  }
+
+  update(casting: boolean) {
+    const { ctx, forest } = this
+    if (!ctx || !forest || this.paused || ctx.state !== "running") return
+    const now = ctx.currentTime
+    if (this.ducked !== casting) {
+      forest.gain.setTargetAtTime(casting ? 0.18 : 1, now, casting ? 0.09 : 0.35)
+      this.ducked = casting
+    }
+    if (now < this.nextChirp) return
+    if (!casting && this.enabled) insects(ctx, forest)
+    this.nextChirp = now + 4 + Math.random() * 6
+  }
+
   breakApart(kind: DebrisKind) {
     this.cast?.breakApart(kind)
   }
