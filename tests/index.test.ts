@@ -146,12 +146,12 @@ test.each([false, true])(
   (running) => {
     const p = new Vector3()
     for (const sign of [1, -1]) {
-      for (let i = 0; i < 350; i++) {
+      for (let i = 0; i < 420; i++) {
         walk(p, sign, sign, 0, 0.12, running)
         expect(roadside(p.x, p.z)).toBeLessThan(0.521)
         expect(p.y).toBeCloseTo(height(p.x, p.z))
       }
-      expect(p.z).toBe(sign === 1 ? -23 : 16)
+      expect(p.z).toBe(sign === 1 ? -23 : 64)
     }
   },
 )

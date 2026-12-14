@@ -1,6 +1,6 @@
 # Megumin · Explosion
 
-A third-person Three.js fan game. Follow the forest trail, choose a target and cast Explosion. The castle is across a ravine. You can aim at it from the trail, but you cannot walk into it.
+A third-person Three.js fan game. Follow the forest trail, choose a target and cast Explosion. Follow the trail away from the castle to reach two forest clearings. The castle is across a ravine: you can aim at it from the trail, but you cannot walk into it.
 
 [Play on GitHub Pages](https://narumiruna.github.io/konosuba/)
 
