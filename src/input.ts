@@ -11,6 +11,7 @@ export function controls(
   orbit: Orbit,
   select: (x: number, y: number) => void,
   launch: () => void,
+  jump: () => void,
   reset: () => void,
   onLock: () => void,
 ) {
@@ -123,16 +124,21 @@ export function controls(
     if (guide.open || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey)
       return
     if ((e.code === "Escape" || e.code === "Tab") && locked()) document.exitPointerLock()
-    if (e.code === "Space") {
-      if (e.target instanceof HTMLButtonElement && e.target.matches(":focus-visible")) return
+    if (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter") {
+      if (e.target instanceof HTMLButtonElement) return
       e.preventDefault()
-      if (!e.repeat) launch()
+      if (e.repeat) return
+      if (e.code === "Space") jump()
+      else launch()
+      return
     }
     if (e.code === "KeyR") reset()
     if (e.code.startsWith("Arrow")) e.preventDefault()
     keys.add(e.code)
   }
-  window.onkeyup = (e) => keys.delete(e.code)
+  window.onkeyup = (e) => {
+    keys.delete(e.code)
+  }
   function clear() {
     keys.clear()
     if (locked()) document.exitPointerLock()
@@ -151,6 +157,7 @@ export function controls(
       return {
         right: key("KeyD") - key("KeyA") + steering.x,
         forward: key("KeyW") - key("KeyS") - steering.y,
+        running: keys.has("ShiftLeft") || keys.has("ShiftRight"),
         ax,
         ay,
       }
