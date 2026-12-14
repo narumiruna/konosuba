@@ -104,7 +104,7 @@ export async function createWorld(scene: T.Scene) {
   const loader = new T.TextureLoader()
   const [sky, soil, branch] = await Promise.all(
     ["dusk", "trail", "fir"].map(async (name) => {
-      const image = await loader.loadAsync(`/${name}.webp`)
+      const image = await loader.loadAsync(`${import.meta.env.BASE_URL}${name}.webp`)
       image.colorSpace = T.SRGBColorSpace
       return image
     }),
