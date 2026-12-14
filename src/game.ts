@@ -1,5 +1,5 @@
 import * as T from "three"
-import { height, pathX, roadWidth, trail } from "./terrain"
+import { height, pathX, trail, trailHalfWidth } from "./terrain"
 
 export const release = 2.8
 export const impact = 3.25
@@ -117,7 +117,7 @@ export function walk(
     trail.ravine,
     trail.forestEnd,
   )
-  const edge = roadWidth(z) + 0.52
+  const edge = trailHalfWidth(z)
   const x = clamp(
     position.x + speed * (right * Math.cos(yaw) - forward * Math.sin(yaw)),
     pathX(z) - edge,

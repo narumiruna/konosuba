@@ -15,6 +15,7 @@ import {
 import { setupLanguage } from "./i18n"
 import { controls, get } from "./input"
 import { createMegumin } from "./megumin"
+import { trailPositionStore, trailStart } from "./position-save"
 import { GameSound } from "./sound"
 import { createSpell } from "./spell"
 import { height, roadside } from "./terrain"
@@ -49,6 +50,9 @@ async function play() {
   scene.add(hero.root)
   // Track the trail separately so jumping does not move the camera or the reticle.
   const position = new T.Vector3()
+  const positionStore = trailPositionStore()
+  let savedPosition = positionStore.load() ?? trailStart
+  let nextPositionSave = 0
   const aim = gate.clone()
   const surface = new T.Vector3(0, 0, 1)
   const projection = new T.Vector3()
@@ -71,8 +75,14 @@ async function play() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 2000 / innerWidth))
     renderer.setSize(innerWidth, innerHeight, false)
   }
-  function reset() {
-    position.set(-0.81, height(-0.81, 0), 0)
+  function checkpoint(force = false) {
+    const { x, z } = position
+    if (!force && x === savedPosition.x && z === savedPosition.z) return
+    if (positionStore.save(position)) savedPosition = { x, z }
+  }
+
+  function reset(start = trailStart) {
+    position.set(start.x, height(start.x, start.z), start.z)
     hero.root.position.copy(position)
     jumpedAt = -Infinity
     angle = -0.32
@@ -135,9 +145,14 @@ async function play() {
     orbit.beginMouseLook(atStart && projectAim() ? gate : undefined)
     pickCenter()
   }
-  const input = controls(orbit, select, launch, jump, reset, centerAim)
+  function restart() {
+    reset()
+    checkpoint(true)
+  }
+  const input = controls(orbit, select, launch, jump, restart, centerAim)
   resize()
-  reset()
+  reset(savedPosition)
+  window.addEventListener("pagehide", () => checkpoint())
   window.addEventListener("resize", resize)
   cast.onclick = launch
   // Unlock on a real input gesture; animation frames cannot start Web Audio on their own.
@@ -151,14 +166,17 @@ async function play() {
     input.clear()
     last = 0
   }
-  document.onvisibilitychange = syncPause
+  document.onvisibilitychange = () => {
+    if (document.hidden) checkpoint()
+    syncPause()
+  }
   get("#help").onclick = (event) => {
     if (event.detail) get("#help").blur()
     guide.showModal()
     syncPause()
   }
   guide.onclose = syncPause
-  get("#reset").onclick = reset
+  get("#reset").onclick = restart
   audio.onclick = (event) => {
     if (event.detail) audio.blur()
     sound.toggle()
@@ -202,7 +220,14 @@ async function play() {
     const jumpAge = time - jumpedAt
     const lift = jumpHeight(jumpAge)
     hero.root.position.copy(position).y += lift
-    if (heading !== null) angle = heading
+    if (heading !== null) {
+      angle = heading
+      // Save periodically too: mobile browsers may discard a tab without firing pagehide.
+      if (now >= nextPositionSave) {
+        checkpoint()
+        nextPositionSave = now + 1500
+      }
+    }
     const shake = reduced.matches ? 0 : Math.sin(age * 63) * state.flash * 0.018
     const moved = orbit.follow(position, world.trunks, shake)
     if (!reduced.matches && !state.ready) orbit.frameBlast(aim, age)
