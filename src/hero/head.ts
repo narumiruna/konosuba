@@ -282,7 +282,7 @@ function hat(p: Part) {
     p.rod(wine, a, b, 0.87)
     p.rod(0xcf3734, [a[0] * 1.023, a[1], a[2] * 1.023], [b[0] * 1.023, b[1], b[2] * 1.023], 0.63)
   }
-  for (const a of [-0.7, 0.67, 2.45, -2.43]) {
+  for (const a of [2.45, -2.43]) {
     const point = (x: number, y: number, r: number): XYZ => [
       0.54 + Math.sin(a) * (r - 0.29 * y) + x * Math.cos(a),
       43.99 + y,
