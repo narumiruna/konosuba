@@ -93,6 +93,42 @@ test("an orbit changes the camera position without moving the character", () => 
   expect(player.toArray()).toEqual([0, 0, 0])
 })
 
+test("mouse look orbits freely, keeps the view on re-entry and can aim at the player's feet", () => {
+  const orbit = new Orbit()
+  const player = new Vector3(-0.81, 0, 0)
+  const trees = new Group()
+  const camera = orbit.camera
+  camera.aspect = 16 / 9
+  camera.updateProjectionMatrix()
+  orbit.follow(player, trees, 0)
+  const freeView = camera.quaternion.clone()
+  orbit.beginMouseLook(gate)
+  orbit.follow(player, trees, 0)
+  const initial = camera.position.clone()
+  const halfTurn = Math.PI / 0.005
+  orbit.rotate(halfTurn, 0)
+  orbit.follow(player, trees, 0)
+  expect(camera.position.z).toBeLessThan(player.z)
+  orbit.beginMouseLook(gate)
+  expect(orbit.follow(player, trees, 0)).toBe(false)
+  orbit.rotate(halfTurn * 3, 0)
+  orbit.follow(player, trees, 0)
+  expect(camera.position.distanceTo(initial)).toBeLessThan(0.001)
+
+  const ray = new Raycaster()
+  orbit.rotate(0, 10000)
+  orbit.follow(player, trees, 0)
+  ray.setFromCamera(new Vector2(0, 0), camera)
+  expect(ray.ray.distanceToPoint(player)).toBeLessThan(0.3)
+  orbit.rotate(0, -10000)
+  orbit.follow(player, trees, 0)
+  expect(camera.getWorldDirection(new Vector3()).y).toBeGreaterThan(0)
+  expect(camera.rotation.x).toBeLessThan(Math.PI / 2)
+  orbit.reset()
+  orbit.follow(player, trees, 0)
+  expect(camera.quaternion.angleTo(freeView)).toBeCloseTo(0)
+})
+
 test.each([16 / 9, 393 / 852])(
   "the starting aim intersects real castle geometry at aspect %f",
   (aspect) => {
@@ -111,5 +147,11 @@ test.each([16 / 9, 393 / 852])(
     ray.setFromCamera(new Vector2(projected.x, projected.y), orbit.camera)
     const hit = ray.intersectObjects(scene.children)[0]
     expect(hit.point.distanceTo(gate)).toBeLessThan(5)
+
+    orbit.beginMouseLook(gate)
+    orbit.follow(new Vector3(-0.81, 0, 0), new Group(), 0)
+    ray.setFromCamera(new Vector2(0, 0), orbit.camera)
+    const centered = ray.intersectObjects(scene.children)[0]
+    expect(centered.point.distanceTo(gate)).toBeLessThan(2)
   },
 )

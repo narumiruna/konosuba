@@ -49,10 +49,15 @@ export function walk(position: T.Vector3, right: number, forward: number, yaw: n
   return angle
 }
 
+const cameraTilt = 0.133
+const startElevation = 0.119
+const startDistance = 4.94
+
 export class Orbit {
   yaw = 0
-  elevation = 0.119
-  distance = 4.94
+  elevation = startElevation
+  distance = startDistance
+  private mouseLook = false
   readonly camera = new T.PerspectiveCamera(48, 1, 0.055, 500)
   private readonly previousView = new T.Matrix4()
   private readonly followRotation = new T.Quaternion()
@@ -60,9 +65,26 @@ export class Orbit {
   private readonly origin = new T.Vector3()
   private readonly delta = new T.Vector3()
 
+  reset() {
+    this.mouseLook = false
+    this.yaw = 0
+    this.elevation = startElevation
+    this.distance = startDistance
+  }
+  beginMouseLook(target?: T.Vector3) {
+    // Keep this framing after Esc so unlocking the cursor does not shift the scene.
+    if (this.mouseLook) return
+    this.mouseLook = true
+    if (target) {
+      this.delta.subVectors(this.camera.position, target)
+      this.yaw = Math.atan2(this.delta.x, this.delta.z)
+      this.elevation = cameraTilt + Math.atan2(this.delta.y, Math.hypot(this.delta.x, this.delta.z))
+    }
+  }
   rotate(dx: number, dy: number) {
     this.yaw -= dx * 0.005
-    this.elevation = clamp(this.elevation + dy * 0.004, -0.13, 1.14)
+    const elevation = this.elevation + dy * 0.004
+    this.elevation = this.mouseLook ? clamp(elevation, -0.65, 1.36) : clamp(elevation, -0.13, 1.14)
   }
   zoom(scale: number) {
     this.distance = clamp(this.distance * scale, 2.85, 8.6)
@@ -98,16 +120,14 @@ export class Orbit {
     }
     const aspect = Math.min(cam.aspect, 1.8)
     const distance = this.distance * (1 + 0.24 * (1 - smoothstep(aspect, 0.45, 0.97)))
-    const shoulder = distance * 0.134 * aspect
-    const reach = Math.cos(this.elevation) * distance
+    // The camera arm stops above the ground, but mouse aim can continue past it.
+    const arm = clamp(this.elevation, -0.13, 1.14)
+    const shoulder = distance * 0.134 * aspect * (1 - smoothstep(this.elevation, 1.14, 1.36))
+    const reach = Math.cos(arm) * distance
     const c = Math.cos(this.yaw)
     const s = Math.sin(this.yaw)
     this.origin.copy(player).y += 0.97
-    this.delta.set(
-      s * reach + c * shoulder,
-      Math.sin(this.elevation) * distance,
-      c * reach - s * shoulder,
-    )
+    this.delta.set(s * reach + c * shoulder, Math.sin(arm) * distance, c * reach - s * shoulder)
     cam.position.addVectors(this.origin, this.delta)
     // Pull in rather than passing through a tree trunk when orbiting off the trail.
     this.ray.far = this.delta.length()
@@ -116,11 +136,13 @@ export class Orbit {
     if (hit)
       cam.position.copy(this.origin).addScaledVector(this.delta, Math.max(1.1, hit.distance - 0.36))
     cam.position.y = Math.max(cam.position.y, height(cam.position.x, cam.position.z) + 0.95)
-    const pitch = Math.atan2(
-      cam.position.y - this.origin.y,
-      Math.hypot(cam.position.x - player.x, cam.position.z - player.z),
-    )
-    cam.rotation.set(0.133 + 0.047 * descent - pitch, this.yaw, shake, "YXZ")
+    const pitch = this.mouseLook
+      ? this.elevation
+      : Math.atan2(
+          cam.position.y - this.origin.y,
+          Math.hypot(cam.position.x - player.x, cam.position.z - player.z),
+        )
+    cam.rotation.set(cameraTilt + 0.047 * descent - pitch, this.yaw, shake, "YXZ")
     this.previousView.copy(cam.matrixWorld)
     cam.updateMatrixWorld()
     return !this.previousView.equals(cam.matrixWorld)

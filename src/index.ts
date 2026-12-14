@@ -54,9 +54,7 @@ async function play() {
     position.set(-0.81, height(-0.81, 0), 0)
     angle = -0.32
     hero.root.rotation.y = angle
-    orbit.yaw = 0
-    orbit.elevation = 0.119
-    orbit.distance = 4.94
+    orbit.reset()
     aim.copy(gate)
     surface.set(0, 0, 1)
     valid = true
@@ -64,27 +62,31 @@ async function play() {
     last = 0
     age = duration
     sound.stop()
+    if (input.locked()) centerAim()
   }
-  resize()
-  reset()
-  window.addEventListener("resize", resize)
 
   function select(x: number, y: number) {
-    if (age < duration || guide.open) return false
+    if (age < duration || guide.open) return
     const hit = world.pick(
       new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight),
       camera,
     )
     valid = !!hit
-    if (!hit) return false
+    if (!hit) return
     aim.copy(hit.point)
     surface.copy(hit.normal)
     previewAt = time
-    angle = Math.atan2(position.x - aim.x, position.z - aim.z)
-    return true
+    if (!input.locked()) angle = Math.atan2(position.x - aim.x, position.z - aim.z)
+  }
+  function pickCenter() {
+    orbit.follow(position, world.trunks, 0)
+    select(innerWidth / 2, innerHeight / 2)
   }
   function launch() {
-    if (age < duration || guide.open || !valid) return
+    if (age < duration || guide.open) return
+    // A mouse movement and right-click can arrive between two rendered frames.
+    if (input.locked()) pickCenter()
+    if (!valid) return
     age = 0
     previewAt = -Infinity
     sound.play()
@@ -94,7 +96,16 @@ async function play() {
       orbit.elevation = 0.12
     }
   }
-  const input = controls(orbit, select, launch, reset)
+  function centerAim() {
+    const atStart = age === duration && valid && aim.equals(gate)
+    if (atStart) orbit.follow(position, world.trunks, 0)
+    orbit.beginMouseLook(atStart && projectAim() ? gate : undefined)
+    pickCenter()
+  }
+  const input = controls(orbit, select, launch, reset, centerAim)
+  resize()
+  reset()
+  window.addEventListener("resize", resize)
   cast.onclick = launch
   function syncPause() {
     sound.pause(guide.open || document.hidden)
@@ -136,6 +147,7 @@ async function play() {
     if (guide.open || document.hidden) return
     const dt = Math.min(0.16, elapsed)
     time += elapsed
+    const wasCasting = age < duration
     age = Math.min(duration, age + elapsed)
     const state = phase(age)
     const { right, forward, ax, ay } = input.read(dt)
@@ -145,20 +157,21 @@ async function play() {
     const moved = orbit.follow(position, world.trunks, shake)
     if (!reduced.matches && !state.ready) orbit.frameBlast(aim, age)
     if (state.ready && moved && elapsed > 0) previewAt = time
-    const pointer = state.ready && input.pointer(moved)
-    if (pointer) select(pointer.x, pointer.y)
-    if (ax || ay) {
+    const locked = input.locked()
+    if (locked && state.ready && (moved || wasCasting)) {
+      select(innerWidth / 2, innerHeight / 2)
+    } else if (!locked && (ax || ay)) {
       const visible = valid && projectAim()
       select(
         (visible ? (projection.x + 1) / 2 : 0.5) * innerWidth + ax * dt * 235,
         (visible ? (1 - projection.y) / 2 : 0.58) * innerHeight + ay * dt * 235,
       )
     }
-    target.hidden = !state.ready || !valid || !projectAim()
-    const x = ((projection.x + 1) * innerWidth) / 2
-    const y = ((1 - projection.y) * innerHeight) / 2
+    target.hidden = !state.ready || (!locked && (!valid || !projectAim()))
+    const x = locked ? innerWidth / 2 : ((projection.x + 1) * innerWidth) / 2
+    const y = locked ? innerHeight / 2 : ((1 - projection.y) * innerHeight) / 2
     target.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`
-    const meters = `${Math.round(aim.distanceTo(position))} m`
+    const meters = valid ? `${Math.round(aim.distanceTo(position))} m` : ""
     if (distance.textContent !== meters) distance.textContent = meters
     cast.disabled = !state.ready || !valid
     const text = messages()
@@ -170,7 +183,13 @@ async function play() {
     fill.style.transform = `scaleX(${state.mana})`
     const power = `${Math.round(state.mana * 100)} / 100`
     if (mp.textContent !== power) mp.textContent = power
-    const message = !valid ? text.invalidTarget : state.chant ? text[state.chant] : ""
+    const message = state.chant
+      ? text[state.chant]
+      : input.lockFailed()
+        ? text.lockFailed
+        : !valid
+          ? text.invalidTarget
+          : ""
     if (notice.textContent !== message) notice.textContent = message
     const motion = reduced.matches ? 0 : time
     hero.animate(
@@ -183,7 +202,8 @@ async function play() {
       state.fallen,
     )
     world.update(motion, state.daylight, camera, position)
-    const preview = target.hidden ? 0 : 1 - T.MathUtils.smoothstep(time - previewAt, 0.45, 1.25)
+    const preview =
+      target.hidden || !valid ? 0 : 1 - T.MathUtils.smoothstep(time - previewAt, 0.45, 1.25)
     spell(age, hero.root, hero.jewel, aim, camera, reduced.matches, motion, surface, preview)
     renderer.render(scene, camera)
   }

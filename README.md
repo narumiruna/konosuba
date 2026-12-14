@@ -21,16 +21,20 @@ npm run dev
 
 Open the URL Vite prints. To preview an optimized build, run `npm run build` followed by `npm start`.
 
-| Action                                | Desktop                                                   | Touch                             |
-| ------------------------------------- | --------------------------------------------------------- | --------------------------------- |
-| Move relative to the camera           | WASD                                                      | Left joystick                     |
-| Rotate the camera                     | Move the mouse without pressing a button, or press Q or E | Drag the scene                    |
-| Zoom                                  | Wheel or − / +                                            | Pinch                             |
-| Select a target                       | Point at a surface or use the arrow keys                  | Tap a surface or drag the reticle |
-| Cast                                  | Left-click a surface, press Space, or click Explosion     | Explosion                         |
-| Reset position, camera, target and MP | R                                                         | ? → Restart                       |
+Left-click the scene to enter mouse look. The browser hides the cursor and keeps it inside the game. Move the mouse to turn through 360° without hitting the screen edge. Aim with the center reticle and right-click to cast. Press Esc to release the cursor and use the menus without resetting the game.
 
-A faint magic circle marks the target as you aim. It fades when the camera stops. The blast reaches the same size in the world at every range. For close casts, the camera pulls back to show the fireball, then returns to your chosen view. Left-clicking the sky does not spend MP.
+| Action                                | Desktop                                  | Touch                             |
+| ------------------------------------- | ---------------------------------------- | --------------------------------- |
+| Move relative to the camera           | WASD                                     | Left joystick                     |
+| Rotate the camera                     | Move the mouse in mouse look, or Q and E | Drag the scene                    |
+| Zoom                                  | Mouse wheel or − / +                     | Pinch                             |
+| Select a target                       | Center reticle or arrow keys             | Tap a surface or drag the reticle |
+| Cast                                  | Right-click in mouse look or press Space | Explosion                         |
+| Reset position, camera, target and MP | R                                        | ? → Restart                       |
+
+If the browser blocks pointer lock, click the scene again after a short wait or use the keyboard. Without mouse look, the arrow keys move the reticle instead of turning the camera.
+
+A faint magic circle marks the target as you aim. It fades when the camera stops. The blast reaches the same size in the world at every range. For close casts, the camera pulls back to show the fireball, then returns to your chosen view. Aiming at the sky does not spend MP.
 
 Casting locks the target and movement for eight seconds. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. Audio is synthesized locally. With reduced motion enabled, the camera stays in place without shaking and nearby effects are scaled to fit the view.
 
