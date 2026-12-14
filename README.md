@@ -36,6 +36,8 @@ Left-click the scene to enter mouse look. The browser hides the cursor and keeps
 
 Holding Shift doubles your speed and switches the character from walking to a running stride. The cloak hangs low at rest, lifts as you run, jump or cast, and settles as you slow down. You can jump while standing, walking, or running. Land before jumping again. Holding Space does not repeat the jump.
 
+The game remembers your position on the trail in this browser. Reopening the same URL puts you back on the ground where you left off, with the scene and spells reset. **R** (or **? → Restart**) returns you to the starting point and saves it. Preview URLs keep their own position.
+
 If the browser blocks pointer lock, click the scene again after a short wait or use the keyboard. Without mouse look, the arrow keys move the reticle instead of turning the camera.
 
 A faint magic circle marks the target as you aim. It fades when the camera stops. The blast reaches the same size in the world at every range. For close casts, the camera pulls back to show the fireball, then returns to your chosen view. Aiming at the sky does not spend MP.

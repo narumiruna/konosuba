@@ -11,6 +11,7 @@ export const roadWidth = (z: number) =>
   0.13 * Math.sin(z * 1.7) +
   3 * (1 - smoothstep(Math.abs(z - 31), 2.4, 8.5)) +
   4 * (1 - smoothstep(Math.abs(z - 56), 3.5, 9))
+export const trailHalfWidth = (z: number) => roadWidth(z) + 0.52
 export const roadside = (x: number, z: number) => Math.abs(x - pathX(z)) - roadWidth(z)
 
 // Share the same elevation function between the ground mesh, walking and props.
