@@ -1,5 +1,5 @@
 import * as T from "three"
-import { duration, gate, jumpDuration, jumpHeight, Orbit, phase, walk } from "./game"
+import { duration, gate, impact, jumpDuration, jumpHeight, Orbit, phase, walk } from "./game"
 import { setupLanguage } from "./i18n"
 import { controls, get } from "./input"
 import { createMegumin } from "./megumin"
@@ -66,6 +66,7 @@ async function play() {
     last = 0
     age = duration
     sound.stop()
+    world.reset()
     if (input.locked()) centerAim()
   }
 
@@ -75,6 +76,9 @@ async function play() {
       new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight),
       camera,
     )
+    setTarget(hit)
+  }
+  function setTarget(hit: ReturnType<typeof world.pick>) {
     valid = !!hit
     if (!hit) return
     aim.copy(hit.point)
@@ -155,7 +159,9 @@ async function play() {
     const dt = Math.min(0.16, elapsed)
     time += elapsed
     const wasCasting = age < duration
+    if (age < impact && age + elapsed >= impact) world.destroy(aim, reduced.matches)
     age = Math.min(duration, age + elapsed)
+    if (wasCasting && age >= impact) world.updateDebris(age - impact)
     const state = phase(age)
     const { right, forward, running, ax, ay } = input.read(dt)
     const heading = state.ready ? walk(position, right, forward, orbit.yaw, dt, running) : null
@@ -169,6 +175,8 @@ async function play() {
     const locked = input.locked()
     if (locked && state.ready && (moved || wasCasting)) {
       select(innerWidth / 2, innerHeight / 2)
+    } else if (!locked && wasCasting && state.ready) {
+      setTarget(world.retarget(aim, camera))
     } else if (!locked && (ax || ay)) {
       const visible = valid && projectAim()
       select(

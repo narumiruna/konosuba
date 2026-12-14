@@ -35,7 +35,7 @@
   "touchHelp": "Drag to turn. Tap the ground, cliff, or castle to aim, then tap Explosion.",
   "keysTitle": "Keyboard and zoom",
   "keysHelp": "Use Q and E to turn, the arrow keys to aim, and Enter to cast. Zoom with the mouse wheel, a pinch, or − and +.",
-  "resetHelp": "Press R or select Restart to return to the trail entrance and aim at the castle.",
+  "resetHelp": "Blasts damage the castle, trees, and rocks. Press R or select Restart to restore the scenery and MP, return to the trail entrance, and aim at the castle.",
   "restart": "Restart",
   "resume": "Resume"
 }
