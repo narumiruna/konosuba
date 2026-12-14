@@ -15,16 +15,18 @@ npm run dev
 
 Open the URL Vite prints. To preview an optimized build, run `npm run build` followed by `npm start`.
 
-| Action                                | Desktop                                                  | Touch                             |
-| ------------------------------------- | -------------------------------------------------------- | --------------------------------- |
-| Move relative to the camera           | WASD                                                     | Left joystick                     |
-| Rotate the camera                     | Drag the scene, or press Q or E                          | Drag the scene                    |
-| Zoom                                  | Wheel or − / +                                           | Pinch                             |
-| Select a target                       | Click a surface, drag the reticle, or use the arrow keys | Tap a surface or drag the reticle |
-| Cast                                  | Space or 爆裂魔法                                        | 爆裂魔法                          |
-| Reset position, camera, target and MP | R                                                        | ? → 回到起點                      |
+| Action                                | Desktop                                                   | Touch                             |
+| ------------------------------------- | --------------------------------------------------------- | --------------------------------- |
+| Move relative to the camera           | WASD                                                      | Left joystick                     |
+| Rotate the camera                     | Move the mouse without pressing a button, or press Q or E | Drag the scene                    |
+| Zoom                                  | Wheel or − / +                                            | Pinch                             |
+| Select a target                       | Point at a surface or use the arrow keys                  | Tap a surface or drag the reticle |
+| Cast                                  | Left-click a surface, press Space, or click 爆裂魔法      | 爆裂魔法                          |
+| Reset position, camera, target and MP | R                                                         | ? → 回到起點                      |
 
-Casting locks the target and movement for eight seconds. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. Audio is synthesized locally. System reduced-motion settings disable camera shake and reduce the effects.
+A faint magic circle marks the target as you aim. It fades when the camera stops. The blast reaches the same size in the world at every range. For close casts, the camera pulls back to show the fireball, then returns to your chosen view. Left-clicking the sky does not spend MP.
+
+Casting locks the target and movement for eight seconds. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. Audio is synthesized locally. With reduced motion enabled, the camera stays in place without shaking and nearby effects are scaled to fit the view.
 
 ## Assets
 

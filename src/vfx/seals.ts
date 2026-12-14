@@ -134,7 +134,7 @@ export function seals(scene: T.Scene, noise: T.Data3DTexture) {
   const axis = new T.Vector3(0, 0, 1)
   const up = new T.Vector3(0, 1, 0)
   const normal = new T.Vector3()
-  function seal() {
+  function seal(withFlames = true) {
     const intensity = { value: 0 }
     const uniforms = { intensity, etching, field, clock }
     const plate = new T.Mesh(
@@ -156,12 +156,13 @@ export function seals(scene: T.Scene, noise: T.Data3DTexture) {
         }`,
       }),
     )
-    const flames = new T.Mesh(
-      edge,
-      additive({
-        uniforms,
-        vertexShader,
-        fragmentShader: `
+    if (withFlames) {
+      const flames = new T.Mesh(
+        edge,
+        additive({
+          uniforms,
+          vertexShader,
+          fragmentShader: `
         ${noiseShader}
         varying vec2 st;
         uniform float intensity, clock;
@@ -173,9 +174,10 @@ export function seals(scene: T.Scene, noise: T.Data3DTexture) {
           vec3 light = mix(vec3(1.,.059,.003),vec3(1.,.7,.14),smoothstep(.34,.85,fire));
           gl_FragColor = vec4(light*intensity*smoothstep(-.04,.26,fire)*(1.-y)*1.16,1.);
         }`,
-      }),
-    )
-    plate.add(flames)
+        }),
+      )
+      plate.add(flames)
+    }
     scene.add(plate)
     return (
       center: T.Vector3,
@@ -195,6 +197,8 @@ export function seals(scene: T.Scene, noise: T.Data3DTexture) {
       intensity.value = power
     }
   }
+  const marker = seal(false)
+  const center = new T.Vector3()
   const foot = seal()
   const focus = seal()
   const crown = [seal(), seal(), seal()]
@@ -206,9 +210,13 @@ export function seals(scene: T.Scene, noise: T.Data3DTexture) {
     radius: number,
     strength: number,
     reduced: boolean,
+    surface: T.Vector3,
+    preview: number,
   ) => {
     const t = reduced ? 0 : age
     clock.value = t
+    center.copy(aim).addScaledVector(surface, radius * (0.14 - 0.11 * Math.abs(surface.y)))
+    marker(center, surface, 0, radius * 0.87, 0, preview * 0.36)
     const awaken = smooth(age, 0, 0.54)
     const rise = smooth(age, 0.5, 1.22)
     // Fit the seal to the slope of the road, including the descent into the ravine.

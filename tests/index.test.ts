@@ -1,7 +1,17 @@
 import { Group, Raycaster, Scene, Vector2, Vector3 } from "three"
 import { expect, test } from "vitest"
 import { createCastle } from "../src/castle"
-import { duration, gate, impact, Orbit, phase, release, walk } from "../src/game"
+import {
+  blastRadius,
+  duration,
+  gate,
+  impact,
+  Orbit,
+  phase,
+  release,
+  spellRadius,
+  walk,
+} from "../src/game"
 import { height, roadside } from "../src/terrain"
 
 test("the projectile consumes all MP before impact and recovery completes with the pose", () => {
@@ -11,6 +21,36 @@ test("the projectile consumes all MP before impact and recovery completes with t
   expect(phase(impact + 2).fallen).toBe(1)
   expect(phase(duration - 0.01).ready).toBe(false)
   expect(phase(duration)).toMatchObject({ mana: 1, ready: true, fallen: 0, raise: 0, chant: "" })
+})
+
+test("near and distant casts expand to the same full-size explosion", () => {
+  expect(spellRadius(0, duration)).toBeLessThan(spellRadius(87, duration))
+  for (const distance of [0, 5, 30, 87, 180]) {
+    expect(spellRadius(distance, impact + 0.5)).toBeCloseTo(22)
+  }
+})
+
+test("close impacts fill more of the view without putting the camera inside the fireball", () => {
+  const orbit = new Orbit()
+  const feet = new Vector3()
+  const trees = new Group()
+  orbit.follow(feet, trees, 0)
+  const home = orbit.camera.position.clone()
+  const peak = impact + 0.5
+  orbit.frameBlast(gate, peak)
+  expect(orbit.camera.position).toEqual(home)
+  orbit.frameBlast(feet, peak)
+  const near = orbit.camera.position.distanceTo(feet)
+  expect(near).toBeGreaterThan(2 * blastRadius)
+  const trail = new Vector3(0, 0, -12)
+  orbit.follow(feet, trees, 0)
+  orbit.frameBlast(trail, peak)
+  const middle = orbit.camera.position.distanceTo(trail)
+  expect(near).toBeLessThan(middle)
+  expect(middle).toBeLessThan(home.distanceTo(gate))
+  orbit.follow(feet, trees, 0)
+  orbit.frameBlast(feet, duration)
+  expect(orbit.camera.position).toEqual(home)
 })
 
 test("diagonal input has the same speed and follows the camera heading", () => {
@@ -43,9 +83,12 @@ test("an orbit changes the camera position without moving the character", () => 
   const obstacles = new Group()
   orbit.follow(player, obstacles, 0)
   const initial = orbit.camera.position.clone()
+  expect(orbit.follow(player, obstacles, 0)).toBe(false)
   orbit.rotate(200, 32)
+  expect(orbit.follow(player, obstacles, 0)).toBe(true)
   orbit.zoom(0.87)
-  orbit.follow(player, obstacles, 0)
+  expect(orbit.follow(player, obstacles, 0)).toBe(true)
+  expect(orbit.follow(player, obstacles, 0)).toBe(false)
   expect(initial.distanceTo(orbit.camera.position)).toBeGreaterThan(2)
   expect(player.toArray()).toEqual([0, 0, 0])
 })

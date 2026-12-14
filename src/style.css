@@ -32,9 +32,6 @@ main,
   touch-action: none;
   cursor: crosshair;
 }
-#stage:active {
-  cursor: grabbing;
-}
 .vignette {
   pointer-events: none;
   background:

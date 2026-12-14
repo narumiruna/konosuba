@@ -130,10 +130,25 @@ export async function createWorld(scene: T.Scene) {
   if (!fort) throw new Error("Missing castle")
   scene.updateMatrixWorld()
   const ray = new T.Raycaster()
+  const transform = new T.Matrix4()
+  const normalMatrix = new T.Matrix3()
   const surfaces = [ground, fort, trunks, rocks, ...mountains]
   function pick(coords: T.Vector2, camera: T.Camera) {
     ray.setFromCamera(coords, camera)
-    return ray.intersectObjects(surfaces, true)[0]?.point
+    const hit = ray.intersectObjects(surfaces, true)[0]
+    if (!hit) return
+    const { object, point, instanceId } = hit
+    const normal = hit.normal ?? hit.face?.normal
+    if (!normal) return
+    if (object instanceof T.InstancedMesh && instanceId !== undefined) {
+      object.getMatrixAt(instanceId, transform)
+      transform.premultiply(object.matrixWorld)
+    } else {
+      transform.copy(object.matrixWorld)
+    }
+    normal.applyNormalMatrix(normalMatrix.getNormalMatrix(transform))
+    if (normal.dot(ray.ray.direction) > 0) normal.negate()
+    return { point, normal }
   }
   return {
     pick,

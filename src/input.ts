@@ -9,7 +9,7 @@ export function get<E extends HTMLElement = HTMLElement>(id: string) {
 
 export function controls(
   orbit: Orbit,
-  select: (x: number, y: number) => void,
+  select: (x: number, y: number) => boolean,
   launch: () => void,
   reset: () => void,
 ) {
@@ -25,9 +25,17 @@ export function controls(
   let pivot = new Vector2()
   let mode: "tap" | "aim" | "orbit" = "tap"
   let joystick: number | undefined
+  let mouse: Vector2 | undefined
+  let mouseMoved = false
 
   canvas.onpointerdown = (e) => {
-    if (e.button > 0) return
+    if (e.button !== 0 || guide.open) return
+    if (e.pointerType === "mouse") {
+      mouseMoved = false
+      if (select(e.clientX, e.clientY)) launch()
+      return
+    }
+    mouse = undefined
     canvas.setPointerCapture(e.pointerId)
     const p = new Vector2(e.clientX, e.clientY)
     fingers.set(e.pointerId, p)
@@ -40,10 +48,20 @@ export function controls(
     const marker = new Vector2(rect.left + rect.width / 2, rect.top + rect.height / 2)
     mode = !target.hidden && p.distanceTo(marker) < 32 ? "aim" : "tap"
   }
+  canvas.onpointerleave = (e) => {
+    if (e.pointerType === "mouse") mouse = undefined
+  }
   canvas.onpointermove = (e) => {
+    const p = new Vector2(e.clientX, e.clientY)
+    if (e.pointerType === "mouse") {
+      if (guide.open || fingers.size) return
+      if (mouse) orbit.rotate((p.x - mouse.x) * 0.32, (p.y - mouse.y) * 0.32)
+      mouse = p
+      mouseMoved = true
+      return
+    }
     const prev = fingers.get(e.pointerId)
     if (!prev) return
-    const p = new Vector2(e.clientX, e.clientY)
     fingers.set(e.pointerId, p)
     if (fingers.size > 1) {
       const other = [...fingers.values()].find((v) => v !== p)
@@ -90,14 +108,28 @@ export function controls(
       e.preventDefault()
       if (!e.repeat) launch()
     }
-    if (e.code === "KeyR") reset()
+    if (e.code === "KeyR") {
+      mouse = undefined
+      reset()
+    }
     if (e.code.startsWith("Arrow")) e.preventDefault()
     keys.add(e.code)
   }
   window.onkeyup = (e) => keys.delete(e.code)
-  window.onblur = () => keys.clear()
+  function clear() {
+    keys.clear()
+    mouse = undefined
+    mouseMoved = false
+  }
+  window.onblur = clear
   return {
-    clear: () => keys.clear(),
+    clear,
+    // Pick at most once per frame, using the camera pose after movement and zoom.
+    pointer(cameraMoved: boolean) {
+      if (!mouseMoved && !cameraMoved) return
+      mouseMoved = false
+      return mouse
+    },
     read(dt: number) {
       orbit.yaw += dt * (key("KeyQ") - key("KeyE")) * 1.7
       orbit.zoom(Math.exp(dt * (key("Minus") - key("Equal"))))
