@@ -1,4 +1,4 @@
-import { Group, Raycaster, Scene, Vector2, Vector3 } from "three"
+import { Box3, Group, Raycaster, Scene, Vector2, Vector3 } from "three"
 import { expect, test } from "vitest"
 import { createCastle } from "../src/castle"
 import {
@@ -6,12 +6,15 @@ import {
   duration,
   gate,
   impact,
+  jumpDuration,
+  jumpHeight,
   Orbit,
   phase,
   release,
   spellRadius,
   walk,
 } from "../src/game"
+import { createMegumin } from "../src/megumin"
 import { height, roadside } from "../src/terrain"
 
 test("the projectile consumes all MP before impact and recovery completes with the pose", () => {
@@ -65,15 +68,71 @@ test("diagonal input has the same speed and follows the camera heading", () => {
   expect(c.z).toBeCloseTo(0)
 })
 
-test("movement follows the road surface and stops at both ends of the trail", () => {
-  const p = new Vector3()
-  for (const sign of [1, -1]) {
-    for (let i = 0; i < 350; i++) {
-      walk(p, sign, sign, 0, 0.12)
-      expect(roadside(p.x, p.z)).toBeLessThan(0.521)
-      expect(p.y).toBeCloseTo(height(p.x, p.z))
+test("a jump peaks at one meter and returns to ground level", () => {
+  expect(jumpHeight(0)).toBe(0)
+  expect(jumpHeight(jumpDuration / 2)).toBeCloseTo(1)
+  expect(jumpHeight(jumpDuration / 4)).toBeCloseTo(jumpHeight((3 * jumpDuration) / 4))
+  expect(jumpHeight(jumpDuration)).toBe(0)
+  expect(jumpHeight(jumpDuration + 1)).toBe(0)
+})
+
+test("running doubles walking speed without a diagonal bonus", () => {
+  const player = new Vector3()
+  const diagonal = new Vector3()
+  walk(player, 0, 1, 0, 0.1, true)
+  walk(diagonal, 1, 1, 0, 0.1, true)
+  expect(player.z).toBeCloseTo(-0.57)
+  expect(Math.hypot(diagonal.x, diagonal.z)).toBeCloseTo(0.57)
+  walk(player, 0, 1, 0, 0.1, false)
+  expect(player.z).toBeCloseTo(-0.855)
+  expect(walk(player, 0, 0, 0, 0.1, true)).toBeNull()
+})
+
+test.each([false, true])(
+  "movement stays on the trail and stops at both ends (running: %s)",
+  (running) => {
+    const p = new Vector3()
+    for (const sign of [1, -1]) {
+      for (let i = 0; i < 350; i++) {
+        walk(p, sign, sign, 0, 0.12, running)
+        expect(roadside(p.x, p.z)).toBeLessThan(0.521)
+        expect(p.y).toBeCloseTo(height(p.x, p.z))
+      }
+      expect(p.z).toBe(sign === 1 ? -23 : 16)
     }
-    expect(p.z).toBe(sign === 1 ? -23 : 16)
+  },
+)
+
+test("the running model pushes off, clears the ground and lands between strides", () => {
+  const hero = createMegumin(new Scene())
+  const bounds = new Box3()
+  function sample(gait: "walk" | "run") {
+    // Let the pose blend finish before sampling a full stride.
+    for (let i = 0; i < 10; i++) hero.animate(i / 10, 0.1, gait, 0, 0, 0)
+    return Array.from({ length: 24 }, (_, i) => {
+      hero.animate(1 + i / 30, 1 / 30, gait, 0, 0, 0)
+      return bounds.setFromObject(hero.root, true).min.y
+    })
+  }
+
+  const stride = sample("run")
+  expect(Math.min(...stride)).toBeCloseTo(0, 1)
+  expect(Math.max(...stride)).toBeGreaterThan(0.1)
+  expect(Math.max(...sample("walk"))).toBeLessThan(0.05)
+})
+
+test("the default mouse view keeps the runner's feet above the controls on the downhill trail", () => {
+  const orbit = new Orbit()
+  const player = new Vector3(-0.81, 0, 0)
+  const trees = new Group()
+  orbit.camera.aspect = 16 / 9
+  orbit.camera.updateProjectionMatrix()
+  orbit.follow(player, trees, 0)
+  orbit.beginMouseLook(gate)
+  for (let i = 0; i < 40; i++) {
+    orbit.follow(player, trees, 0)
+    expect(player.clone().project(orbit.camera).y).toBeGreaterThan(-0.8)
+    walk(player, 0, 1, orbit.yaw, 0.1, true)
   }
 })
 

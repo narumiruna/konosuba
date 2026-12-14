@@ -32,10 +32,24 @@ export function phase(age: number) {
   return { ready, mana, label, seconds, chant, fallen, raise, flash, daylight } as const
 }
 
+export const jumpDuration = 0.68
+
+export function jumpHeight(elapsed: number) {
+  const t = clamp(elapsed / jumpDuration, 0, 1)
+  return 4 * t * (1 - t)
+}
+
 // The player stays on the trail and its shoulders; the slope beyond is a ravine.
-export function walk(position: T.Vector3, right: number, forward: number, yaw: number, dt: number) {
+export function walk(
+  position: T.Vector3,
+  right: number,
+  forward: number,
+  yaw: number,
+  dt: number,
+  running = false,
+) {
   if (!right && !forward) return null
-  const speed = (dt * 2.85) / Math.max(1, Math.hypot(right, forward))
+  const speed = (dt * (running ? 5.7 : 2.85)) / Math.max(1, Math.hypot(right, forward))
   const z = clamp(position.z - speed * (forward * Math.cos(yaw) + right * Math.sin(yaw)), -23, 16)
   const edge = roadWidth(z) + 0.52
   const x = clamp(
@@ -113,7 +127,9 @@ export class Orbit {
   follow(player: T.Vector3, trunks: T.Object3D, shake: number) {
     const cam = this.camera
     const descent = smoothstep(-player.z, 3, 23)
-    const fov = 48 + Math.max(0, 0.85 - cam.aspect) * 14 + 6 * descent
+    // Keep the feet above the controls when aiming uphill from the descending trail.
+    const trailFov = this.mouseLook ? 56 + 12 * descent : 48 + 6 * descent
+    const fov = trailFov + Math.max(0, 0.85 - cam.aspect) * 14
     if (cam.fov !== fov) {
       cam.fov = fov
       cam.updateProjectionMatrix()
@@ -135,7 +151,8 @@ export class Orbit {
     const hit = this.ray.intersectObject(trunks, false)[0]
     if (hit)
       cam.position.copy(this.origin).addScaledVector(this.delta, Math.max(1.1, hit.distance - 0.36))
-    cam.position.y = Math.max(cam.position.y, height(cam.position.x, cam.position.z) + 0.95)
+    const clearance = this.mouseLook ? 0.42 : 0.95
+    cam.position.y = Math.max(cam.position.y, height(cam.position.x, cam.position.z) + clearance)
     const pitch = this.mouseLook
       ? this.elevation
       : Math.atan2(

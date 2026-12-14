@@ -474,7 +474,12 @@ form button {
 form button:last-child {
   background: #a71c22;
 }
-@media (max-width: 1150px) {
+@media (max-width: 1400px) {
+  .hints .aim {
+    display: none;
+  }
+}
+@media (max-width: 1200px) {
   .hints {
     font-size: 13px;
     letter-spacing: 0;

@@ -26,11 +26,15 @@ Left-click the scene to enter mouse look. The browser hides the cursor and keeps
 | Action                                | Desktop                                  | Touch                             |
 | ------------------------------------- | ---------------------------------------- | --------------------------------- |
 | Move relative to the camera           | WASD                                     | Left joystick                     |
+| Run                                   | Hold either Shift key while moving       | —                                 |
+| Jump                                  | Press Space once per jump                | —                                 |
 | Rotate the camera                     | Move the mouse in mouse look, or Q and E | Drag the scene                    |
 | Zoom                                  | Mouse wheel or − / +                     | Pinch                             |
 | Select a target                       | Center reticle or arrow keys             | Tap a surface or drag the reticle |
-| Cast                                  | Right-click in mouse look or press Space | Explosion                         |
+| Cast                                  | Right-click in mouse look or press Enter | Explosion                         |
 | Reset position, camera, target and MP | R                                        | ? → Restart                       |
+
+Holding Shift doubles your speed and switches the character from walking to a running stride. You can jump while standing, walking, or running. Land before jumping again. Holding Space does not repeat the jump.
 
 If the browser blocks pointer lock, click the scene again after a short wait or use the keyboard. Without mouse look, the arrow keys move the reticle instead of turning the camera.
 

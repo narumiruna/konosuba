@@ -1,5 +1,5 @@
 import * as T from "three"
-import { duration, gate, Orbit, phase, walk } from "./game"
+import { duration, gate, jumpDuration, jumpHeight, Orbit, phase, walk } from "./game"
 import { setupLanguage } from "./i18n"
 import { controls, get } from "./input"
 import { createMegumin } from "./megumin"
@@ -30,7 +30,8 @@ async function play() {
   const spell = createSpell(scene)
   const sound = new SpellSound()
   const hero = createMegumin(scene)
-  const position = hero.root.position
+  // Track the trail separately so jumping does not move the camera or the reticle.
+  const position = new T.Vector3()
   const aim = gate.clone()
   const surface = new T.Vector3(0, 0, 1)
   const projection = new T.Vector3()
@@ -43,6 +44,7 @@ async function play() {
   let last = 0
   let valid = true
   let previewAt = -Infinity
+  let jumpedAt = -Infinity
 
   function resize() {
     camera.aspect = innerWidth / innerHeight
@@ -52,6 +54,8 @@ async function play() {
   }
   function reset() {
     position.set(-0.81, height(-0.81, 0), 0)
+    hero.root.position.copy(position)
+    jumpedAt = -Infinity
     angle = -0.32
     hero.root.rotation.y = angle
     orbit.reset()
@@ -82,6 +86,9 @@ async function play() {
     orbit.follow(position, world.trunks, 0)
     select(innerWidth / 2, innerHeight / 2)
   }
+  function jump() {
+    if (age >= duration && time - jumpedAt >= jumpDuration) jumpedAt = time
+  }
   function launch() {
     if (age < duration || guide.open) return
     // A mouse movement and right-click can arrive between two rendered frames.
@@ -102,7 +109,7 @@ async function play() {
     orbit.beginMouseLook(atStart && projectAim() ? gate : undefined)
     pickCenter()
   }
-  const input = controls(orbit, select, launch, reset, centerAim)
+  const input = controls(orbit, select, launch, jump, reset, centerAim)
   resize()
   reset()
   window.addEventListener("resize", resize)
@@ -150,8 +157,10 @@ async function play() {
     const wasCasting = age < duration
     age = Math.min(duration, age + elapsed)
     const state = phase(age)
-    const { right, forward, ax, ay } = input.read(dt)
-    const heading = state.ready ? walk(position, right, forward, orbit.yaw, dt) : null
+    const { right, forward, running, ax, ay } = input.read(dt)
+    const heading = state.ready ? walk(position, right, forward, orbit.yaw, dt, running) : null
+    const lift = jumpHeight(time - jumpedAt)
+    hero.root.position.copy(position).y += lift
     if (heading !== null) angle = heading
     const shake = reduced.matches ? 0 : Math.sin(age * 63) * state.flash * 0.018
     const moved = orbit.follow(position, world.trunks, shake)
@@ -195,11 +204,12 @@ async function play() {
     hero.animate(
       motion,
       dt,
-      heading !== null,
+      heading === null ? "idle" : running ? "run" : "walk",
       angle,
       state.raise,
       state.raise * 0.57 + state.flash,
       state.fallen,
+      lift,
     )
     world.update(motion, state.daylight, camera, position)
     const preview =
