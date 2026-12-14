@@ -21,20 +21,15 @@ export function phase(age: number) {
   const blast = age - impact
   const charge = smoothstep(age, 0, release)
   const mana = 1 - charge + smoothstep(age, impact + 1, duration)
-  const label = ready ? "爆裂魔法" : blast < 0 ? "詠唱中…" : `恢復 ${Math.ceil(duration - age)} 秒`
+  const label = ready ? "spell" : blast < 0 ? "casting" : "recovery"
+  const seconds = Math.ceil(duration - age)
   const chant =
-    age < 1.36
-      ? "紅蓮之焰，聽我號令！"
-      : age < 2.56
-        ? "匯聚於此，劃破長空！"
-        : blast < 0.7
-          ? "Explosion！"
-          : ""
+    age < 1.36 ? "chantOpening" : age < 2.56 ? "chantCall" : blast < 0.7 ? "chantFinal" : ""
   const fallen = smoothstep(blast, 0.72, 1.62) * (1 - smoothstep(age, duration - 0.96, duration))
   const raise = smoothstep(age, 0, 1.95) * (1 - smoothstep(blast, 0.12, 1.24))
   const flash = Math.exp(-Math.abs(blast) * 5.4)
   const daylight = 1 - 0.86 * charge * (1 - smoothstep(blast, 1, 3.8))
-  return { ready, mana, label, chant, fallen, raise, flash, daylight }
+  return { ready, mana, label, seconds, chant, fallen, raise, flash, daylight } as const
 }
 
 // The player stays on the trail and its shoulders; the slope beyond is a ravine.

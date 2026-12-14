@@ -4,6 +4,12 @@ A third-person Three.js fan game. Follow the forest trail, choose a target and c
 
 [Play on GitHub Pages](https://narumiruna.github.io/konosuba/)
 
+## Language
+
+Use the globe in the top-right menu to switch between English (`en`), Japanese (`jp`), and Traditional Chinese (`tw`) without restarting. The game saves your choice in this browser when storage is available. Otherwise it uses the first supported browser language, or Traditional Chinese if none match.
+
+Edit the matching JSON files in [`src/locales/`](src/locales/). Keep the same keys in all three files and preserve `{seconds}` in the recovery message. The language codes for the page and screen readers are `en`, `ja`, and `zh-Hant`.
+
 ## Play locally
 
 Use Node.js 26 and a browser with WebGL 2 enabled.
@@ -21,8 +27,8 @@ Open the URL Vite prints. To preview an optimized build, run `npm run build` fol
 | Rotate the camera                     | Move the mouse without pressing a button, or press Q or E | Drag the scene                    |
 | Zoom                                  | Wheel or − / +                                            | Pinch                             |
 | Select a target                       | Point at a surface or use the arrow keys                  | Tap a surface or drag the reticle |
-| Cast                                  | Left-click a surface, press Space, or click 爆裂魔法      | 爆裂魔法                          |
-| Reset position, camera, target and MP | R                                                         | ? → 回到起點                      |
+| Cast                                  | Left-click a surface, press Space, or click Explosion     | Explosion                         |
+| Reset position, camera, target and MP | R                                                         | ? → Restart                       |
 
 A faint magic circle marks the target as you aim. It fades when the camera stops. The blast reaches the same size in the world at every range. For close casts, the camera pulls back to show the fireball, then returns to your chosen view. Left-clicking the sky does not spend MP.
 
@@ -31,6 +37,8 @@ Casting locks the target and movement for eight seconds. You can still orbit the
 ## Assets
 
 The character is modeled in code from the supplied references. The castle, terrain, trees, magic circles and explosion use Three.js geometry. Local artwork in `public/` supplies the portrait, action icon and sky, trail and branch textures. No third-party character model, audio or video download is required.
+
+The three short chant cues are adapted for the game from the [castle training scene in season 1, episode 4](https://konosuba.com/1st/story/?mode=detail&id=04) using a [fan transcription](https://www.youtube.com/watch?v=Msk9Bf2RMyA&t=55s). They are not an official transcript or subtitle translation.
 
 ## Development
 

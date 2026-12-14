@@ -1,5 +1,6 @@
 import * as T from "three"
 import { duration, gate, Orbit, phase, walk } from "./game"
+import { setupLanguage } from "./i18n"
 import { controls, get } from "./input"
 import { createMegumin } from "./megumin"
 import { SpellSound } from "./sound"
@@ -7,6 +8,7 @@ import { createSpell } from "./spell"
 import { height } from "./terrain"
 import { createWorld } from "./world"
 
+const messages = setupLanguage(get<HTMLSelectElement>("#language"))
 const canvas = get<HTMLCanvasElement>("#stage")
 const cast = get<HTMLButtonElement>("#cast")
 const guide = get<HTMLDialogElement>("#guide")
@@ -159,11 +161,16 @@ async function play() {
     const meters = `${Math.round(aim.distanceTo(position))} m`
     if (distance.textContent !== meters) distance.textContent = meters
     cast.disabled = !state.ready || !valid
-    if (label.textContent !== state.label) label.textContent = state.label
+    const text = messages()
+    const action =
+      state.label === "recovery"
+        ? text.recovery.replace("{seconds}", String(state.seconds))
+        : text[state.label]
+    if (label.textContent !== action) label.textContent = action
     fill.style.transform = `scaleX(${state.mana})`
     const power = `${Math.round(state.mana * 100)} / 100`
     if (mp.textContent !== power) mp.textContent = power
-    const message = valid ? state.chant : "請瞄準地面、山壁或城堡"
+    const message = !valid ? text.invalidTarget : state.chant ? text[state.chant] : ""
     if (notice.textContent !== message) notice.textContent = message
     const motion = reduced.matches ? 0 : time
     hero.animate(
@@ -180,10 +187,13 @@ async function play() {
     spell(age, hero.root, hero.jewel, aim, camera, reduced.matches, motion, surface, preview)
     renderer.render(scene, camera)
   }
+  delete notice.dataset.i18n
+  delete label.dataset.i18n
   renderer.setAnimationLoop(frame)
 }
 
 play().catch((error) => {
-  notice.textContent = "無法載入遊戲，請確認瀏覽器支援 WebGL 2 並重新整理。"
+  notice.dataset.i18n = "loadError"
+  notice.textContent = messages().loadError
   console.error(error)
 })
