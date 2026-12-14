@@ -105,13 +105,11 @@ Set **Settings → Pages → Build and deployment → Source** to **GitHub Actio
 
 The workflow checks the code, runs the tests, then builds with `npm run build -- --base ./`. It publishes only `dist/`. Relative asset URLs let the game load from `/konosuba/` instead of the domain root.
 
-### Preview a commit
+### Automatic PR previews
 
-1. Open **Actions → Deploy to GitHub Pages → Run workflow** and select `main`.
-2. Paste the full 40-character SHA of a trusted commit, such as the head of an in-repository pull request, into `preview_sha`.
-3. Open the preview link in the completed run's summary. For a SHA starting with `0123456789ab`, it is `/konosuba/dev-0123456789ab/`.
+After a same-repository PR to `main` passes CI, the Pages workflow checks and builds the preview automatically. Open the deployment run's summary for the link, such as `/konosuba/dev-0123456789ab/` (the first 12 characters of the PR's commit SHA). To refresh immediately, run **Deploy to GitHub Pages** on `main` with no inputs.
 
-Production is still built from `main` and served at `/konosuba/`. The preview is public and shares the production origin, so only preview code you trust. There is one preview per deployment: the next deployment replaces it, or removes it if no SHA is supplied. If the preview build fails, the workflow does not publish a new site.
+A CI-triggered run previews the exact passing commit if it is still the head of an open, non-draft PR. A push to `main` or a manual run instead selects the newest eligible PR whose current head passed CI. Each deploy serves one preview; the old URL goes away when another commit is published. Fork PRs are not eligible: the preview is public and shares the production origin. Production is still built from `main` at `/konosuba/`; a failed preview does not block production updates from pushes to `main`.
 
 ## Release workflow
 
