@@ -48,7 +48,7 @@ export function cloak(parent: T.Object3D, material: T.Material) {
   for (const attribute of [position, geo.getAttribute("normal")]) {
     if (attribute instanceof T.BufferAttribute) attribute.setUsage(T.DynamicDrawUsage)
   }
-  geo.boundingSphere = new T.Sphere(new T.Vector3(-30, 0, 35), 115)
+  geo.boundingSphere = new T.Sphere(new T.Vector3(0, 0, 35), 115)
   for (const [j, t] of rows.entries())
     for (const [i, u] of columns.entries()) {
       const a = u * 2 - 1
@@ -65,42 +65,53 @@ export function cloak(parent: T.Object3D, material: T.Material) {
         colors.setXYZ(index, 0.304 * value, 0.215 * value, 0.29 * value)
       }
     }
-  return (time: number, walk: number, raise: number, fallen: number) => {
-    const wind = 0.73 + 0.13 * Math.sin(1.73 * time) + walk * 0.33 + raise * 0.3
+  let swing = 0
+  let velocity = 0
+  return (time: number, dt: number, wind: number, fallen: number) => {
+    // Let the hem keep moving after the shoulders stop. Substep on slow frames.
+    for (let left = dt; left > 0; left -= 1 / 60) {
+      const step = Math.min(left, 1 / 60)
+      velocity += (100 * (wind - swing) - 13 * velocity) * step
+      swing += velocity * step
+    }
+
+    // Measure the drape from vertical, then undo the spine's tilt in local space.
+    // Fixed row spacing lets wind lift the hem without stretching the cloth.
+    let drop = 0
+    let trail = 0
     for (let j = 0; j < rows.length; j++) {
       const t = rows[j]
       const flow = t * t
-      const gust = Math.sin(2.4 * time - 4.5 * t)
+      const pull = T.MathUtils.lerp(wind, swing, t)
+      const gust = Math.sin(3.6 * time - 8.5 * t)
+      const sway = Math.sin(1.85 * time - 4.5 * t)
+      const pitch =
+        0.2 +
+        0.16 * Math.sin(Math.PI * t) -
+        0.28 * flow +
+        (1.05 - 0.58 * flow) * pull +
+        (0.14 + 0.36 * pull) * gust * t
+      const angle = parent.rotation.x + T.MathUtils.lerp(pitch, 1.24 - 0.92 * flow, fallen)
+      const sin = Math.sin(angle)
+      const cos = Math.cos(angle)
+      const length = j === 0 ? 0 : 102 * (t - rows[j - 1])
+      drop += length * cos
+      trail += length * sin
+      const width = 21.5 + (23 + 7 * pull) * t - 6 * flow
+      const drift = flow * (-12 - 7 * pull + (6 + 6 * pull) * sway)
       for (let i = 0; i < columns.length; i++) {
         const a = columns[i] * 2 - 1
+        const edge = a * a
         const fold = Math.cos(13 * a - 1.25 * t + gust * 0.36 * t) + 0.38 * Math.sin(24 * a + 3 * t)
         const ripple = Math.sin(7 * a - 3.7 * t + 2.92 * time)
-        const wave = fold * (1.24 + 5.5 * t) + ripple * 5.47 * flow
-        const edge = a * a
-        const swell = Math.sin(7.1 * t + 1.77 * a - 1.71 * time)
-        const curl = Math.sin(11 * t - 2.7 * time + 2 * a)
-        const width = 21.5 + 33 * t - 9 * flow
-        const x =
-          width * (a + 0.121 * Math.sin(Math.PI * a) * (1 - t)) -
-          t * (26 + 30 * t * wind) +
-          wave * t * 0.58 +
-          7 * swell * t +
-          3 * curl * t * edge
-        const y =
-          44.1 -
-          5.8 * edge -
-          t * (84 - 14 * edge - 9 * wind) +
-          flow * (wave * 0.86 - 6 * a + 5.4 * gust + 10 * walk) +
-          swell * t * 5
-        const z =
-          3.7 +
-          11.68 * (1 - edge) +
-          t * (46 - 8 * edge + 9 * a + 14 * walk + 9 * raise) +
-          wave +
-          8 * t * curl +
-          6 * t * swell
-        const droop = fallen * t * (z * 0.69 + 4)
-        position.setXYZ(j * columns.length + i, x, y - droop * 0.65, z - droop)
+        const wave =
+          fold * (6.2 * t - 2.1 * flow) +
+          ripple * (1.8 + 2.8 * pull) * flow +
+          Math.sin(8 * t - 2.2 * a - 3.3 * time) * (2.2 + 3 * pull) * t
+        const x = width * (a + 0.121 * Math.sin(Math.PI * a) * (1 - t)) + drift + wave * t * 0.36
+        const y = 44.1 - 5.8 * edge - drop + (17 * edge - 3 * a + fold) * flow + wave * sin
+        const z = 3.7 + 11.68 * (1 - edge) + 1.24 * fold * (1 - t) + trail + wave * cos
+        position.setXYZ(j * columns.length + i, x, y, z)
       }
     }
     position.needsUpdate = true

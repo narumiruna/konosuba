@@ -1,4 +1,4 @@
-import { Box3, Group, Raycaster, Scene, Vector2, Vector3 } from "three"
+import { Box3, Group, MeshBasicMaterial, Raycaster, Scene, Vector2, Vector3 } from "three"
 import { expect, test } from "vitest"
 import { createCastle } from "../src/castle"
 import {
@@ -15,6 +15,7 @@ import {
   spellRadius,
   walk,
 } from "../src/game"
+import { cloak } from "../src/hero/cloak"
 import { createMegumin } from "../src/megumin"
 import { height, roadside } from "../src/terrain"
 
@@ -150,6 +151,37 @@ test.each([false, true])(
     }
   },
 )
+
+test("the cloak hangs below the knees and settles gradually after a sprint", () => {
+  const spine = new Group()
+  spine.scale.setScalar(0.01)
+  spine.position.y = 0.89
+  const flutter = cloak(spine, new MeshBasicMaterial())
+  function pose(dt: number, wind: number) {
+    // Freeze the breeze to isolate the hem's response to movement.
+    flutter(0, dt, wind, 0)
+    return new Box3().setFromObject(spine, true)
+  }
+
+  const rest = pose(0, 0)
+  expect(rest.min.y).toBeGreaterThan(0.2)
+  expect(rest.min.y).toBeLessThan(0.45)
+  expect(rest.max.z).toBeLessThan(0.5)
+  expect(Math.abs(rest.getCenter(new Vector3()).x)).toBeLessThan(0.2)
+
+  spine.rotation.x = -0.49
+  for (let i = 0; i < 6; i++) pose(0.16, 1)
+  const run = pose(0, 1)
+  expect(run.max.z).toBeGreaterThan(0.7)
+  expect(run.min.y).toBeGreaterThan(rest.min.y + 0.2)
+
+  spine.rotation.x = 0
+  expect(pose(1 / 60, 0).max.z).toBeGreaterThan(rest.max.z + 0.15)
+  for (let i = 0; i < 6; i++) pose(0.16, 0)
+  const settled = pose(0, 0)
+  expect(settled.max.z).toBeCloseTo(rest.max.z, 2)
+  expect(settled.min.y).toBeCloseTo(rest.min.y, 2)
+})
 
 test("the running model pushes off, clears the ground and lands between strides", () => {
   const hero = createMegumin(new Scene())

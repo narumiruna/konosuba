@@ -34,7 +34,7 @@ Left-click the scene to enter mouse look. The browser hides the cursor and keeps
 | Cast                                  | Right-click in mouse look or press Enter | Explosion                         |
 | Restore scenery, position, aim and MP | R                                        | ? → Restart                       |
 
-Holding Shift doubles your speed and switches the character from walking to a running stride. You can jump while standing, walking, or running. Land before jumping again. Holding Space does not repeat the jump.
+Holding Shift doubles your speed and switches the character from walking to a running stride. The cloak hangs low at rest, lifts as you run, jump or cast, and settles as you slow down. You can jump while standing, walking, or running. Land before jumping again. Holding Space does not repeat the jump.
 
 If the browser blocks pointer lock, click the scene again after a short wait or use the keyboard. Without mouse look, the arrow keys move the reticle instead of turning the camera.
 
