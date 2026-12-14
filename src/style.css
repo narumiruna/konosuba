@@ -177,7 +177,8 @@ nav {
   right: max(var(--edge), env(safe-area-inset-right));
   gap: 15px;
 }
-nav button {
+nav button,
+.language {
   height: 44px;
   width: 44px;
   background: #110e23a6;
@@ -189,6 +190,22 @@ nav button {
   border-radius: 50%;
   display: grid;
   place-items: center;
+}
+.language {
+  position: relative;
+}
+#language {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 16px;
+  opacity: 0;
+}
+.language:focus-within {
+  outline: 3px solid white;
+  outline-offset: 6px;
 }
 nav button[hidden] {
   display: none;
@@ -297,7 +314,7 @@ kbd {
   display: grid;
   place-content: center;
   gap: 4px;
-  padding: 0 95px 0 37px;
+  padding: 0 110px 0 37px;
   isolation: isolate;
   filter: drop-shadow(0 3px 3px #0c0617ca) drop-shadow(0 0 14px #ff6f3e4d);
 }
@@ -345,6 +362,10 @@ kbd {
     0 2px 1px #4f0018,
     0 0 5px #ed651f;
 }
+.name:lang(en),
+.name:lang(ja) {
+  letter-spacing: 0.025em;
+}
 #cast kbd {
   justify-self: center;
   color: #ffefba;
@@ -363,7 +384,7 @@ kbd {
 #notice {
   position: absolute;
   left: 50%;
-  bottom: 17%;
+  bottom: max(125px, 17%);
   transform: translateX(-50%);
   text-align: center;
   font: 700 clamp(17px, 1.55vw, 28px) var(--serif);
@@ -373,7 +394,12 @@ kbd {
     0 0 5px #20122e,
     0 0 12px #e03414;
   pointer-events: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-wrap: balance;
+}
+#notice:lang(en) {
+  letter-spacing: 0.04em;
 }
 #stick {
   display: none;
@@ -444,6 +470,22 @@ form button {
 form button:last-child {
   background: #a71c22;
 }
+@media (max-width: 1150px) {
+  .hints {
+    font-size: 13px;
+    letter-spacing: 0;
+    gap: 10px;
+  }
+  .hints span + span:before {
+    margin-right: 6px;
+  }
+  .hints kbd {
+    min-width: 20px;
+    height: 22px;
+    padding: 0 3px;
+    font-size: 12px;
+  }
+}
 @media (pointer: coarse), (max-width: 930px) {
   .hints,
   #cast kbd {
@@ -454,7 +496,7 @@ form button:last-child {
   }
   #cast {
     height: 60px;
-    padding: 0 69px 0 30px;
+    padding: 0 84px 0 30px;
   }
   .name {
     font-size: 21px;
@@ -496,7 +538,8 @@ form button:last-child {
   nav {
     gap: 9px;
   }
-  nav button {
+  nav button,
+  .language {
     width: 36px;
     height: 36px;
   }
@@ -506,7 +549,7 @@ form button:last-child {
   }
   #cast {
     height: 50px;
-    padding-right: 56px;
+    padding: 0 71px 0 25px;
   }
   .spell-icon {
     height: 54px;
@@ -522,7 +565,16 @@ form button:last-child {
     font-size: 14px;
   }
   #notice {
-    bottom: 21%;
+    bottom: max(104px, 21%);
+  }
+}
+@media (max-width: 430px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  h1:lang(en) {
+    letter-spacing: 0;
   }
 }
 @media (max-width: 360px) {
@@ -532,7 +584,8 @@ form button:last-child {
   nav {
     gap: 5px;
   }
-  nav button {
+  nav button,
+  .language {
     width: 32px;
     height: 32px;
   }
@@ -540,7 +593,11 @@ form button:last-child {
     width: 42px;
   }
   .name {
-    font-size: 17px;
+    font-size: 16px;
+  }
+  #stick {
+    width: 72px;
+    height: 72px;
   }
   #mp {
     font-size: 9px;

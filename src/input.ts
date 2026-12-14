@@ -102,7 +102,8 @@ export function controls(
     thumb.style.transform = ""
   }
   window.onkeydown = (e) => {
-    if (guide.open || e.ctrlKey || e.metaKey || e.altKey) return
+    if (guide.open || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey)
+      return
     if (e.code === "Space") {
       if (e.target instanceof HTMLButtonElement && e.target.matches(":focus-visible")) return
       e.preventDefault()
