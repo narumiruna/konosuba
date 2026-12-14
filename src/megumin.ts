@@ -76,7 +76,10 @@ export function createMegumin(root: T.Group) {
     root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-12 * dt))
     walk = T.MathUtils.damp(walk, gait === "idle" ? 0 : 1, 12, dt)
     run = T.MathUtils.damp(run, gait === "run" ? 1 : 0, 12, dt)
+    // The two boots reach the same point in the stride half a cycle apart.
+    const previousContact = Math.floor(phase / Math.PI)
     phase += dt * (8.6 + 4.7 * run) * walk
+    const contact = gait !== "idle" && Math.floor(phase / Math.PI) > previousContact
     const stride = walk * (1 - fallen) * (1 - jump)
     const cycle = Math.sin(phase)
     const step = cycle * stride
@@ -163,6 +166,7 @@ export function createMegumin(root: T.Group) {
     jewel.getWorldPosition(material.uniforms.ruby.value)
     const wind = Math.max(walk * (0.38 + 0.62 * run), 0.56 * jump, 0.68 * lift)
     flutter(time, dt, wind, fallen)
+    return contact
   }
   animate(0, 0, "idle", 0, 0, 0, 0)
   return { root, jewel, animate }

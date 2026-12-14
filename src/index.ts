@@ -15,9 +15,9 @@ import {
 import { setupLanguage } from "./i18n"
 import { controls, get } from "./input"
 import { createMegumin } from "./megumin"
-import { SpellSound } from "./sound"
+import { GameSound } from "./sound"
 import { createSpell } from "./spell"
-import { height } from "./terrain"
+import { height, roadside } from "./terrain"
 import { createWorld } from "./world"
 
 const messages = setupLanguage(get<HTMLSelectElement>("#language"))
@@ -38,7 +38,7 @@ async function play() {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
-  const sound = new SpellSound()
+  const sound = new GameSound()
   const [world, chooseChant, model] = await Promise.all([
     createWorld(scene),
     setupChant(messages),
@@ -140,6 +140,12 @@ async function play() {
   reset()
   window.addEventListener("resize", resize)
   cast.onclick = launch
+  // Unlock on a real input gesture; animation frames cannot start Web Audio on their own.
+  function unlockAudio(event: Event) {
+    if (event.isTrusted && !guide.open && !document.hidden) sound.unlock()
+  }
+  window.addEventListener("keydown", unlockAudio, true)
+  window.addEventListener("pointerup", unlockAudio, true)
   function syncPause() {
     sound.pause(guide.open || document.hidden)
     input.clear()
@@ -193,7 +199,8 @@ async function play() {
     const state = phase(age)
     const { right, forward, running, ax, ay } = input.read(dt)
     const heading = state.ready ? walk(position, right, forward, orbit.yaw, dt, running) : null
-    const lift = jumpHeight(time - jumpedAt)
+    const jumpAge = time - jumpedAt
+    const lift = jumpHeight(jumpAge)
     hero.root.position.copy(position).y += lift
     if (heading !== null) angle = heading
     const shake = reduced.matches ? 0 : Math.sin(age * 63) * state.flash * 0.018
@@ -240,7 +247,7 @@ async function play() {
     const motion = reduced.matches ? 0 : time
     const speech =
       !subtitle || age >= impact ? "silent" : subtitle === "chantFinal" ? "shout" : "chant"
-    hero.animate(
+    const contact = hero.animate(
       motion,
       dt,
       heading === null ? "idle" : running ? "run" : "walk",
@@ -251,6 +258,10 @@ async function play() {
       lift,
       speech,
     )
+    if (contact && jumpAge >= jumpDuration) {
+      sound.footstep(running, roadside(position.x, position.z) > -0.15)
+    }
+    sound.update(!state.ready)
     world.update(motion, state.daylight, camera, position)
     const preview =
       target.hidden || !valid ? 0 : 1 - T.MathUtils.smoothstep(time - previewAt, 0.45, 1.25)

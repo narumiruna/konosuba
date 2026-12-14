@@ -207,6 +207,25 @@ test("the glTF model uses the cel palette and tracks the staff light during cast
   expect(ruby.material.uniforms.ruby.value).toEqual(ruby.getWorldPosition(new Vector3()))
 })
 
+test("the gait reports foot contacts more often when running and never while idle", async () => {
+  const hero = createMegumin(await loadModel())
+  const dt = 1 / 60
+  let time = 0
+  function contacts(gait: "idle" | "walk" | "run") {
+    let count = 0
+    for (let i = 0; i < 180; i++) {
+      time += dt
+      if (hero.animate(time, dt, gait, 0, 0, 0)) count++
+    }
+    return count
+  }
+  const walking = contacts("walk")
+  const running = contacts("run")
+  expect(walking).toBeGreaterThan(5)
+  expect(running).toBeGreaterThan(walking)
+  expect(contacts("idle")).toBe(0)
+})
+
 test("the underside of the brim stays continuous across the crown seam", async () => {
   const head = modelMesh(await loadModel(), "Head_and_Hat")
   const hat = new Mesh(head.geometry, head.material)

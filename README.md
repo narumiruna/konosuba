@@ -42,7 +42,7 @@ A faint magic circle marks the target as you aim. It fades when the camera stops
 
 The 22 m blast can collapse castle walls and towers, break trees and rocks, and scorch the trail. Damage persists after MP recovers. Cast again to destroy more scenery, or press **R** (on touch, **? → Restart**) to restore the scene, camera, target, starting position, and MP. You can reset even during an explosion.
 
-Casting locks the target and movement until MP recovers. The short cast takes eight seconds. With the episode recordings, recovery finishes about 22 to 24 seconds after you start casting. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. The browser synthesizes the sound effects locally. With reduced motion enabled, the camera stays in place without shaking, nearby effects are scaled to fit the view, and rubble appears without flying debris.
+Casting locks the target and movement until MP recovers. The short cast takes eight seconds. With the episode recordings, recovery finishes about 22 to 24 seconds after you start casting. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. The browser synthesizes sound effects locally. After the first input, you can hear wind, occasional insects and footsteps that follow Megumin’s walk or run. The forest quiets while she casts. The sound button mutes all of these sounds as well as the chant. With reduced motion enabled, the camera stays in place without shaking, nearby effects are scaled to fit the view, and rubble appears without flying debris.
 
 ### Chant audio
 
