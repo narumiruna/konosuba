@@ -345,7 +345,7 @@ kbd {
   height: 88px;
   top: 50%;
   transform: translateY(-50%);
-  background: #7f0814 url("/explosion.webp") center / cover;
+  background: #7f0814 url("/images/explosion.webp") center / cover;
   box-shadow:
     0 0 0 2px #73231b,
     0 0 0 4px #ffe490,

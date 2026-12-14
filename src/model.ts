@@ -1,20 +1,6 @@
 import * as T from "three"
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
-// Pattern dimensions and joint offsets are in centimetres inside the rig.
-export type XYZ = [number, number, number]
-export type Surface = (u: number, v: number) => XYZ
-export const tau = 2 * Math.PI
-export const ink = 0x261a2b
-export const plum = 0x453043
-export const gold = 0xffb544
-export const glint = 0xffdf87
-export const crimson = 0xcc2539
-export const wine = 0x75172e
-export const skin = 0xffd3bb
-export const leather = 0x352432
-
-export function celMaterial() {
+function celMaterial() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
@@ -78,87 +64,27 @@ export function celMaterial() {
   })
 }
 
-export function grid(cols: number, rows: number, point: Surface) {
-  const vertices = []
-  const indices = []
-  for (let j = 0; j <= rows; j++)
-    for (let i = 0; i <= cols; i++) {
-      vertices.push(...point(i / cols, j / rows))
-      if (i === cols || j === rows) continue
-      const a = j * (cols + 1) + i
-      const b = a + cols + 1
-      indices.push(a, a + 1, b, b, a + 1, b + 1)
-    }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  return geo
-}
+export function applyCelShader(model: T.Object3D) {
+  const material = celMaterial()
 
-// A rigid bone, including all its seams, fasteners and decoration, is one draw.
-export class Part {
-  private pieces: T.BufferGeometry[] = []
-  add(geo: T.BufferGeometry, color: number, kind = color === gold || color === glint ? 1 : 0) {
-    geo.deleteAttribute("uv")
-    const n = geo.getAttribute("position").count
-    const c = new T.Color(color).convertLinearToSRGB()
-    const data = new Float32Array(3 * n)
-    for (let i = 0; i < n; i++) c.toArray(data, 3 * i)
-    geo.setAttribute("color", new T.BufferAttribute(data, 3))
-    geo.setAttribute("surface", new T.BufferAttribute(new Float32Array(n).fill(kind), 1))
-    this.pieces.push(geo)
-  }
-  oval(color: number, center: XYZ, r: XYZ, tilt = 0) {
-    this.add(
-      new T.SphereGeometry(1, 18, 12)
-        .scale(...r)
-        .rotateZ(tilt)
-        .translate(...center),
-      color,
-    )
-  }
-  loft(color: number, rings: [number, number, number, number, number?][], n = 28) {
-    this.add(
-      grid(n, rings.length - 1, (u, t) => {
-        const [x, y, z, w, d = w] = rings[Math.round(t * (rings.length - 1))]
-        return [x + w * Math.sin(tau * u), y, z + d * Math.cos(tau * u)]
-      }),
-      color,
-    )
-  }
-  rod(color: number, from: XYZ, to: XYZ, r: number, end = r, segments = 12) {
-    const a = new T.Vector3(...from)
-    const b = new T.Vector3(...to)
-    const axis = b.clone().sub(a)
-    const g = new T.CylinderGeometry(end, r, axis.length(), segments)
-    g.applyQuaternion(
-      new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize()),
-    )
-    this.add(g.translate(...a.lerp(b, 0.5).toArray()), color)
-  }
-  cord(color: number, points: XYZ[], radius: number, closed = false) {
-    const curve = new T.CatmullRomCurve3(
-      points.map((p) => new T.Vector3(...p)),
-      closed,
-    )
-    this.add(
-      new T.TubeGeometry(curve, points.length * (points.length < 10 ? 4 : 2), radius, 6, closed),
-      color,
-    )
-  }
-  ring(color: number, point: (u: number) => XYZ, radius: number, n = 40) {
-    this.cord(
-      color,
-      Array.from({ length: n }, (_, i) => point(i / n)),
-      radius,
-      true,
-    )
-  }
-  finish(parent: T.Object3D, material: T.Material) {
-    const mesh = new T.Mesh(mergeGeometries(this.pieces), material)
-    mesh.castShadow = true
-    parent.add(mesh)
-    return mesh
-  }
+  const dye = new T.Color()
+  model.traverse((part) => {
+    if (!(part instanceof T.Mesh)) return
+    const { color, _surface: surface } = part.geometry.attributes
+    if (!color || !surface) throw new Error(`Missing color or _SURFACE on ${part.name}`)
+
+    // glTF stores linear RGBA; the original cel shader expects display-space RGB.
+    const rgb = new Float32Array(color.count * 3)
+    for (let i = 0; i < color.count; i++) {
+      dye
+        .fromBufferAttribute(color, i)
+        .convertLinearToSRGB()
+        .toArray(rgb, i * 3)
+    }
+    part.geometry.setAttribute("color", new T.BufferAttribute(rgb, 3))
+    part.geometry.setAttribute("surface", surface)
+    part.material = material
+    part.castShadow = true
+  })
+  return material
 }

@@ -1,4 +1,5 @@
 import * as T from "three"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { setupChant } from "./chant"
 import {
   chantTiming,
@@ -38,9 +39,14 @@ async function play() {
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   const sound = new SpellSound()
-  const [world, chooseChant] = await Promise.all([createWorld(scene), setupChant(messages)])
+  const [world, chooseChant, model] = await Promise.all([
+    createWorld(scene),
+    setupChant(messages),
+    new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/megumin/megumin.gltf`),
+  ])
   const spell = createSpell(scene)
-  const hero = createMegumin(scene)
+  const hero = createMegumin(model.scene)
+  scene.add(hero.root)
   // Track the trail separately so jumping does not move the camera or the reticle.
   const position = new T.Vector3()
   const aim = gate.clone()

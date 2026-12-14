@@ -59,9 +59,11 @@ To use a different recording, select **Choose audio** and open an MP3 or WAV fil
 
 ## Assets
 
-The character is modeled in code from the supplied references. Look up from the front to see how the brim fits over the bangs, or rotate to the side to see the droop of the tip and tassel. Zoom in to see the highlights in Megumin’s red eye as she blinks, lowers her brow and opens her mouth to shout. These expressions follow the spell cues rather than individual sounds in the recording.
+The game loads [Megumin's model](public/models/megumin/megumin.gltf) and its binary data (`megumin.bin`) from the same folder in development and production. Three.js applies the cel shader and animates the character's parts, facial features, and cloak. See [Editing the character](docs/threejs-models.md#editing-the-character) before exporting a replacement.
 
-The castle, terrain, trees, magic circles and explosion use Three.js geometry. Local artwork in `public/` supplies the portrait, action icon and sky, trail and branch textures. The game does not request audio or video from external sites.
+Look up from the front to see how the brim fits over the bangs, or rotate to the side to see the droop of the tip and tassel. Zoom in to see the highlights in Megumin’s red eye as she blinks, lowers her brow and opens her mouth to shout. These expressions follow the spell cues rather than individual sounds in the recording.
+
+The castle, terrain, trees, magic circles and explosion use Three.js geometry. [`public/images/`](public/images/) contains the portrait and action icon. [`public/textures/`](public/textures/) contains the sky, trail and branch textures. The game does not request audio or video from external sites.
 
 The two clips in `src/audio/` are cut from the supplied [chant compilation](https://www.youtube.com/watch?v=Msk9Bf2RMyA&t=56s). The subtitle cues are game adaptations, not official transcripts or translations. The first clip corresponds to the [castle training scene](https://konosuba.com/1st/story/?mode=detail&id=04).
 

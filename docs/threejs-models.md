@@ -1,9 +1,19 @@
 # Three.js character models and animation
 
-Three.js recommends glTF for loading 3D models. For a Blender workflow, keep the editable `.blend` file and export a `.glb` for Three.js. A single GLB can contain multiple meshes, a skeleton, facial expressions, and animation clips. You do not need to merge the meshes to move the character as one object.
+Three.js recommends glTF for loading 3D models. This project keeps each model in its own folder under [`public/models/`](../public/models/). Vite serves these files directly during development and copies them to `dist/models/` without conversion for deployment.
+
+## Editing the character
+
+[`megumin.gltf`](../public/models/megumin/megumin.gltf) describes the meshes and joint hierarchy. Its relative buffer URI points to `megumin.bin` in the same folder. [The character controller](../src/megumin.ts) moves the parts at runtime instead of playing baked animation clips.
+
+1. Keep an editable `.blend` file outside `public/`. Edit the separate parts in Blender. Keep the object names, parent relationships, and joint origins. The game uses the `Ruby` object to position the staff light and spell effects.
+2. Keep the vertex count and order of `Expression` and `Cloak`. You can move their vertices, but do not merge, subdivide, or reorder them. The game applies movement relative to their exported standing pose.
+3. Export as **glTF Separate** to `public/models/megumin/megumin.gltf` with vertex colors and custom attributes enabled. Preserve the `_SURFACE` attribute on each mesh. The cel shader uses it to distinguish the face, ordinary surfaces, gold, and the ruby.
+4. Run `npm test` and check movement and casting with `npm run dev`. Commit `megumin.gltf` and `megumin.bin` together.
 
 ## Load a model
 
+- [Installation: Project structure](https://threejs.org/manual/#installation) describes the use of `public/` for static assets such as textures and models.
 - [Loading 3D Models](https://threejs.org/manual/#loading-3d-models) explains why Three.js recommends glTF and confirms support for both `.glb` and `.gltf`.
 - [GLTFLoader](https://threejs.org/docs/#GLTFLoader) shows how to load the file and add `gltf.scene` to the Three.js scene.
 

@@ -1,15 +1,8 @@
-import {
-  Box3,
-  DoubleSide,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  Raycaster,
-  Scene,
-  Vector2,
-  Vector3,
-} from "three"
-import { expect, test } from "vitest"
+import { openAsBlob } from "node:fs"
+import { readFile } from "node:fs/promises"
+import { Box3, Group, Mesh, Raycaster, Scene, ShaderMaterial, Vector2, Vector3 } from "three"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { expect, test, vi } from "vitest"
 import { createCastle } from "../src/castle"
 import {
   blastRadius,
@@ -27,7 +20,6 @@ import {
 } from "../src/game"
 import { cloak } from "../src/hero/cloak"
 import { expression } from "../src/hero/expression"
-import { head } from "../src/hero/head"
 import { createMegumin } from "../src/megumin"
 import { height, roadside } from "../src/terrain"
 
@@ -164,37 +156,88 @@ test.each([false, true])(
   },
 )
 
-test("the underside of the brim stays continuous across the crown seam", () => {
-  const hat = head().finish(new Group(), new MeshBasicMaterial({ side: DoubleSide }))
-  const raycaster = new Raycaster(new Vector3(), new Vector3(0, 1, 0), 0, 6)
+async function loadModel() {
+  const url = new URL("../public/models/megumin/megumin.gltf", import.meta.url)
+  const gltf = JSON.parse(await readFile(url, "utf8"))
+  const [buffer] = gltf.buffers
+  expect(buffer.uri).toBe("megumin.bin")
+  const binary = await openAsBlob(new URL(buffer.uri, url))
+  expect(binary.size).toBe(buffer.byteLength)
+
+  // Node's fetch cannot read file URLs, and Three.js expects a browser progress event.
+  buffer.uri = URL.createObjectURL(binary)
+  vi.stubGlobal("ProgressEvent", Event)
+  try {
+    return (await new GLTFLoader().parseAsync(JSON.stringify(gltf), "")).scene
+  } finally {
+    URL.revokeObjectURL(buffer.uri)
+    vi.unstubAllGlobals()
+  }
+}
+
+function modelMesh(model: Group, name: string) {
+  const part = model.getObjectByName(name)
+  if (!(part instanceof Mesh)) throw new Error(`Missing mesh: ${name}`)
+  return part
+}
+
+test("a glTF export without surface data identifies the affected mesh", async () => {
+  const model = await loadModel()
+  modelMesh(model, "Cloak").geometry.deleteAttribute("_surface")
+  expect(() => createMegumin(model)).toThrow("Missing color or _SURFACE on Cloak")
+})
+
+test("the glTF model uses the cel palette and tracks the staff light during casting", async () => {
+  const model = await loadModel()
+  const hero = createMegumin(model)
+  const ruby = modelMesh(model, "Ruby")
+  expect(hero.jewel).toBe(ruby)
+  expect(ruby.material).toBeInstanceOf(ShaderMaterial)
+  expect(ruby.geometry.attributes.surface.getX(0)).toBe(2)
+  const skirt = modelMesh(model, "Skirt")
+  expect(skirt.material).toBe(ruby.material)
+  expect(skirt.castShadow).toBe(true)
+  expect(skirt.geometry.attributes.color.itemSize).toBe(3)
+  expect(skirt.geometry.attributes.color.getX(0)).toBeCloseTo(0xcc / 255, 3)
+  const resting = ruby.getWorldPosition(new Vector3())
+  expect(resting.y).toBeCloseTo(1.84, 2)
+  hero.root.position.set(2, 1, -3)
+  hero.animate(1, 0.1, "idle", 0.5, 1, 0.7)
+  expect(ruby.material.uniforms.magic.value).toBe(0.7)
+  expect(ruby.material.uniforms.ruby.value).toEqual(ruby.getWorldPosition(new Vector3()))
+})
+
+test("the underside of the brim stays continuous across the crown seam", async () => {
+  const head = modelMesh(await loadModel(), "Head_and_Hat")
+  const hat = new Mesh(head.geometry, head.material)
+  const raycaster = new Raycaster(new Vector3(), new Vector3(0, 1, 0), 0, 0.06)
   // Sample from just above the ears, across the 20.5 cm crown radius.
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4
     const heights = [18, 19, 20, 21, 22, 23].map((r) => {
-      raycaster.ray.origin.set(r * Math.sin(a), 21, r * Math.cos(a))
+      raycaster.ray.origin.set(r * Math.sin(a), 21, r * Math.cos(a)).multiplyScalar(0.01)
       const hit = raycaster.intersectObject(hat)[0]
       expect(hit).toBeDefined()
       return hit.point.y
     })
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.6)
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.006)
   }
 })
 
-test("head and facial features stay finite through blinking, casting and recovery", () => {
-  const neck = new Group()
-  const material = new MeshBasicMaterial()
+test("head and facial features stay finite through blinking, casting and recovery", async () => {
+  const model = await loadModel()
   function checkGeometry(mesh: Mesh) {
     const { position, normal } = mesh.geometry.attributes
     expect(position.array.every(Number.isFinite)).toBe(true)
     expect(normal.array.every(Number.isFinite)).toBe(true)
     return position.array
   }
-  checkGeometry(head().finish(neck, material))
+  checkGeometry(modelMesh(model, "Head_and_Hat"))
 
-  const features = new Group()
-  const pose = expression(features, material)
-  const mesh = features.children[0]
-  if (!(mesh instanceof Mesh)) throw new Error("Expected a facial expression mesh")
+  const mesh = modelMesh(model, "Expression")
+  // An edit to the exported rest pose must survive a blink.
+  mesh.geometry.attributes.position.setX(0, 0.018)
+  const pose = expression(mesh)
   const positions = () => checkGeometry(mesh).slice()
 
   const rest = positions()
@@ -214,10 +257,10 @@ test("head and facial features stay finite through blinking, casting and recover
   expect(positions()).toEqual(rest)
 })
 
-test("facial expressions follow the chant and reset to the resting pose", () => {
-  const features = new Group()
-  const pose = expression(features, new MeshBasicMaterial())
-  const bounds = () => new Box3().setFromObject(features, true)
+test("facial expressions follow the chant and reset to the resting pose", async () => {
+  const features = modelMesh(await loadModel(), "Expression")
+  const pose = expression(features)
+  const bounds = () => new Box3().setFromBufferAttribute(features.geometry.attributes.position)
   const rest = bounds()
   pose(0, 1, 0, "chant")
   const chanting = bounds()
@@ -234,11 +277,12 @@ test("facial expressions follow the chant and reset to the resting pose", () => 
   expect(bounds()).toEqual(rest)
 })
 
-test("the cloak hangs below the knees and settles gradually after a sprint", () => {
+test("the cloak hangs below the knees and settles gradually after a sprint", async () => {
   const spine = new Group()
-  spine.scale.setScalar(0.01)
   spine.position.y = 0.89
-  const flutter = cloak(spine, new MeshBasicMaterial())
+  const cape = modelMesh(await loadModel(), "Cloak")
+  spine.add(cape)
+  const flutter = cloak(cape, spine)
   function pose(dt: number, wind: number) {
     // Freeze the breeze to isolate the hem's response to movement.
     flutter(0, dt, wind, 0)
@@ -265,8 +309,8 @@ test("the cloak hangs below the knees and settles gradually after a sprint", () 
   expect(settled.min.y).toBeCloseTo(rest.min.y, 2)
 })
 
-test("the running model pushes off, clears the ground and lands between strides", () => {
-  const hero = createMegumin(new Scene())
+test("the running model pushes off, clears the ground and lands between strides", async () => {
+  const hero = createMegumin(await loadModel())
   const bounds = new Box3()
   function sample(gait: "walk" | "run") {
     // Let the pose blend finish before sampling a full stride.

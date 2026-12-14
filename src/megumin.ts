@@ -1,10 +1,7 @@
 import * as T from "three"
 import { cloak } from "./hero/cloak"
 import { expression, type Speech } from "./hero/expression"
-import { head } from "./hero/head"
-import { staff } from "./hero/staff"
-import { arm, bodice, leg, skirt } from "./hero/tailoring"
-import { celMaterial } from "./model"
+import { applyCelShader } from "./model"
 
 // One stride from planted foot to push-off, heel recovery, knee drive and landing.
 // Each pose gives the ankle's forward/back offset and lift (cm), then boot pitch (radians).
@@ -27,39 +24,37 @@ const runCycle = new T.CatmullRomCurve3(
   "catmullrom",
 )
 
-export function createMegumin(scene: T.Scene) {
-  const root = new T.Group()
-  scene.add(root)
-  const material = celMaterial()
-  const hips = new T.Bone()
-  hips.scale.setScalar(0.01)
-  root.add(hips)
-  const spine = new T.Bone()
-  hips.add(spine)
-  bodice().finish(spine, material)
-  const dress = skirt().finish(hips, material)
-  const neck = new T.Bone()
-  neck.position.y = 50
-  spine.add(neck)
-  head().finish(neck, material)
-  const express = expression(neck, material)
-  const flutter = cloak(spine, material)
-  const limbs = [-1, 1].map((s) => {
-    const [upper, lower] = arm(s)
-    const shoulder = upper.finish(spine, material)
-    shoulder.position.set(s * 16, 41, 0)
-    const elbow = lower.finish(shoulder, material)
-    elbow.position.y = -26
-    const [thigh, calf, boot] = leg(s)
-    const hip = thigh.finish(hips, material)
-    hip.position.x = s * 8.3
-    const knee = calf.finish(hip, material)
-    knee.position.y = -40
-    const ankle = boot.finish(knee, material)
-    ankle.position.y = -40
-    return { s, shoulder, elbow, hip, knee, ankle }
-  })
-  const { grip, jewel } = staff(limbs[1].elbow, material)
+export function createMegumin(root: T.Group) {
+  function node(name: string) {
+    const part = root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name))
+    if (!part) throw new Error(`Missing Megumin node: ${name}`)
+    return part
+  }
+
+  function mesh(name: string) {
+    const part = node(name)
+    if (!(part instanceof T.Mesh)) throw new Error(`Expected a mesh: ${name}`)
+    return part
+  }
+
+  const material = applyCelShader(root)
+  const hips = node("Hips")
+  const spine = node("Spine")
+  const dress = node("Skirt")
+  const neck = node("Neck")
+  const express = expression(mesh("Expression"))
+  const flutter = cloak(mesh("Cloak"), spine)
+  const limbs = ["L", "R"].map((side) => ({
+    s: side === "L" ? -1 : 1,
+    shoulder: node(`Upper Arm.${side}`),
+    elbow: node(`Forearm.${side}`),
+    hip: node(`Thigh.${side}`),
+    knee: node(`Shin.${side}`),
+    ankle: node(`Boot.${side}`),
+  }))
+  const grip = node("Staff and Grip")
+  const jewel = node("Ruby")
+  const jewelHeight = jewel.position.y
   const orientation = new T.Quaternion()
   const aim = new T.Euler()
   const foot = new T.Vector3()
@@ -163,7 +158,7 @@ export function createMegumin(scene: T.Scene) {
       "XZY",
     )
     grip.quaternion.setFromEuler(aim).premultiply(orientation.invert())
-    jewel.position.y = 75 + 0.62 * Math.sin(time * 3.2)
+    jewel.position.y = jewelHeight + 0.0062 * Math.sin(time * 3.2)
     material.uniforms.magic.value = light
     jewel.getWorldPosition(material.uniforms.ruby.value)
     const wind = Math.max(walk * (0.38 + 0.62 * run), 0.56 * jump, 0.68 * lift)
