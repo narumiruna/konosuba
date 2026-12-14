@@ -1,17 +1,36 @@
-# TypeScript Template
+# Megumin · Explosion
 
-## Human workflow
+A third-person Three.js fan game. Follow the forest trail, choose a target and cast Explosion. The castle is across a ravine. You can aim at it from the trail, but you cannot walk into it.
 
-Install [prek](https://prek.j178.dev/installation/), then install dependencies and enable the Git hooks. prek manages the Biome and zizmor hook environments:
+## Play locally
+
+Use Node.js 26 and a browser with WebGL 2 enabled.
 
 ```sh
-npm install
-prek install
-npm run build
-npm start
+npm ci
+npm run dev
 ```
 
-For an existing Husky checkout, run `git config --local --unset core.hooksPath` before `prek install`.
+Open the URL Vite prints. To preview an optimized build, run `npm run build` followed by `npm start`.
+
+| Action                                | Desktop                                                  | Touch                             |
+| ------------------------------------- | -------------------------------------------------------- | --------------------------------- |
+| Move relative to the camera           | WASD                                                     | Left joystick                     |
+| Rotate the camera                     | Drag the scene, or press Q or E                          | Drag the scene                    |
+| Zoom                                  | Wheel or − / +                                           | Pinch                             |
+| Select a target                       | Click a surface, drag the reticle, or use the arrow keys | Tap a surface or drag the reticle |
+| Cast                                  | Space or 爆裂魔法                                        | 爆裂魔法                          |
+| Reset position, camera, target and MP | R                                                        | ? → 回到起點                      |
+
+Casting locks the target and movement for eight seconds. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. Audio is synthesized locally. System reduced-motion settings disable camera shake and reduce the effects.
+
+## Assets
+
+The character is modeled in code from the supplied references. The castle, terrain, trees, magic circles and explosion use Three.js geometry. Local artwork in `public/` supplies the portrait, action icon and sky, trail and branch textures. No third-party character model, audio or video download is required.
+
+## Development
+
+Install [prek](https://prek.j178.dev/installation/) and run `prek install` to enable Git hooks. prek manages the Biome and zizmor hook environments.
 
 ## Automation
 
@@ -19,7 +38,7 @@ For an existing Husky checkout, run `git config --local --unset core.hooksPath` 
 npm run ci
 ```
 
-The CI command runs Biome, Vitest, and the TypeScript build.
+The CI command runs Biome, Vitest, the TypeScript check and the Vite production build.
 
 [`prek.toml`](prek.toml) uses the official [Biome hooks](https://github.com/biomejs/pre-commit) to format, organize imports, lint, and apply safe fixes to staged files before each commit. It also uses the official [zizmor hook](https://github.com/zizmorcore/zizmor-pre-commit) with `--pedantic` to audit supported staged YAML files. If a hook changes files, review and stage the changes before retrying the commit.
 
@@ -41,16 +60,12 @@ prek run zizmor --all-files
 
 ## Release workflow
 
-In `narumiruna/typescript-template`, the workflow starts, but the release job is skipped. Projects created from this template run the job without changes to the workflow condition. Before publishing, update the package name and repository URL in `package.json`.
+This is a private application. Deploy the contents of `dist/` at the site root; do not publish the game to npm.
 
 Create and commit a changeset with each releasable change:
 
 ```sh
-npm run changeset
+npm run changeset -- --patch konosuba -m "Describe the change for players."
 ```
 
-When changesets reach `main`, [`.github/workflows/release.yml`](.github/workflows/release.yml) opens or updates a version pull request. Merging that pull request publishes the package, creates its Git tag, and creates a GitHub release.
-
-Release runs are serialized per branch and do not cancel an active release.
-
-Publishing uses npm trusted publishing. Configure the npm package's trusted publisher with this GitHub repository and the `release.yml` workflow. Also allow GitHub Actions to create pull requests in the repository's Actions settings.
+Use a `minor` bump for new features. [The release workflow](.github/workflows/release.yml) manages version pull requests.

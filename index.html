@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>爆裂魔法 · めぐみん</title>
+    <link rel="icon" href="/explosion.webp" />
+    <link rel="preload" href="/dusk.webp" crossorigin as="image" fetchpriority="high" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas id="stage" aria-label="無頭騎士的城堡。拖曳旋轉視角，點選地面或城堡指定落點。"></canvas>
+      <div class="vignette"></div>
+      <header>
+        <div class="portrait"><img src="/megumin.webp" alt="" width="72" height="72" /></div>
+        <section aria-label="角色狀態">
+          <h1 lang="ja">めぐみん</h1>
+          <div class="mana"><i>MP</i><div class="meter"><div id="fill"></div></div><span id="mp">100 / 100</span></div>
+        </section>
+      </header>
+      <nav aria-label="遊戲選單">
+        <button type="button" id="audio" aria-label="音效" title="音效" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path class="on" d="M15.7 8.2a5.6 5.6 0 0 1 0 7.6M18.6 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+        </button>
+        <button type="button" id="help" aria-label="操作說明" title="操作說明">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="2.5" d="M8 8a4.1 3.9 0 1 1 6.1 3.3Q12 12.45 12 15"/><circle cx="12" cy="19" r=".75" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="screen" aria-label="全螢幕" title="全螢幕" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="on" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
+        </button>
+      </nav>
+      <div id="target" hidden aria-hidden="true">
+        <svg aria-hidden="true" viewBox="-40 -40 80 80" fill="none">
+          <circle r="23" stroke="#ffda7d" stroke-width="1.8" stroke-dasharray="27 9.128" stroke-dashoffset="-4.55" />
+          <path id="pointer" d="M0 -39 4.5 -26 0 -15 -4.5 -26Z" fill="#ffcb5b" stroke="#fff4bd" stroke-width="1.1" />
+          <use href="#pointer" transform="rotate(90)"/><use href="#pointer" transform="rotate(180)"/><use href="#pointer" transform="rotate(270)"/>
+          <path d="M0 -5 4 0 0 5 -4 0Z" fill="#fff4ae" stroke="#ffad35" stroke-width="1.5"/>
+        </svg>
+        <b id="distance"></b>
+      </div>
+      <div id="notice" role="status">載入中…</div>
+      <div class="hints">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span>
+        <span><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="2" y="1" width="16" height="24" rx="8"/><path d="M2 11h16M10 1v10"/><path fill="currentColor" d="M10 1Q2 2 2 11h8Z"/></svg>指定落點</span>
+        <span><svg viewBox="0 0 30 26" aria-hidden="true"><path d="m6 9-4 4 4 4m18 0 4-4-4-4"/><rect x="9" y="3" width="12" height="20" rx="6"/><path d="M15 7v4"/></svg>旋轉視角</span>
+        <span><kbd>R</kbd> 重置</span>
+      </div>
+      <div id="stick" aria-hidden="true"><div></div></div>
+      <button type="button" id="cast" disabled aria-keyshortcuts="Space">
+        <span class="name">爆裂魔法</span><kbd>Space</kbd><span class="spell-icon"></span>
+      </button>
+      <dialog id="guide" aria-labelledby="guide-title" closedby="any">
+        <h2 id="guide-title">操作說明</h2>
+        <dl>
+          <dt>移動</dt><dd>按 WASD 或拖曳左下搖桿，沿著森林小徑移動。</dd>
+          <dt>視角</dt><dd>拖曳畫面或按 Q、E 轉動鏡頭。用滾輪、雙指縮放或按 −、＋ 拉近拉遠。</dd>
+          <dt>指定落點</dt><dd>點選城堡、山壁或地面。拖曳準星或按方向鍵微調。</dd>
+          <dt>爆裂魔法</dt><dd>按空白鍵或點選「爆裂魔法」開始詠唱。魔力耗盡後，等惠惠站起來就能再次施放。</dd>
+          <dt>重置</dt><dd>按 R 或下方按鈕，回到起點並瞄準城堡。</dd>
+        </dl>
+        <form method="dialog"><button type="submit" id="reset">回到起點</button><button type="submit">繼續遊戲</button></form>
+      </dialog>
+    </main>
+    <script type="module" src="/src/index.ts"></script>
+  </body>
+</html>
