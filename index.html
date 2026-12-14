@@ -10,7 +10,7 @@
   </head>
   <body>
     <main>
-      <canvas id="stage" aria-label="無頭騎士的城堡。拖曳旋轉視角，點選地面或城堡指定落點。"></canvas>
+      <canvas id="stage" aria-label="無頭騎士的城堡。移動滑鼠瞄準，按左鍵施法。觸控時拖曳轉動視角，輕點指定落點。"></canvas>
       <div class="vignette"></div>
       <header>
         <div class="portrait"><img src="/megumin.webp" alt="" width="72" height="72" /></div>
@@ -42,21 +42,21 @@
       <div id="notice" role="status">載入中…</div>
       <div class="hints">
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span>
-        <span><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="2" y="1" width="16" height="24" rx="8"/><path d="M2 11h16M10 1v10"/><path fill="currentColor" d="M10 1Q2 2 2 11h8Z"/></svg>指定落點</span>
-        <span><svg viewBox="0 0 30 26" aria-hidden="true"><path d="m6 9-4 4 4 4m18 0 4-4-4-4"/><rect x="9" y="3" width="12" height="20" rx="6"/><path d="M15 7v4"/></svg>旋轉視角</span>
+        <span><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="2" y="1" width="16" height="24" rx="8"/><path d="M2 11h16M10 1v10"/><path fill="currentColor" d="M10 1Q2 2 2 11h8Z"/></svg>左鍵施法</span>
+        <span><svg viewBox="0 0 30 26" aria-hidden="true"><path d="m6 9-4 4 4 4m18 0 4-4-4-4"/><rect x="9" y="3" width="12" height="20" rx="6"/><path d="M15 7v4"/></svg>移動滑鼠瞄準</span>
         <span><kbd>R</kbd> 重置</span>
       </div>
       <div id="stick" aria-hidden="true"><div></div></div>
       <button type="button" id="cast" disabled aria-keyshortcuts="Space">
-        <span class="name">爆裂魔法</span><kbd>Space</kbd><span class="spell-icon"></span>
+        <span class="name">爆裂魔法</span><kbd>滑鼠左鍵</kbd><span class="spell-icon"></span>
       </button>
       <dialog id="guide" aria-labelledby="guide-title" closedby="any">
         <h2 id="guide-title">操作說明</h2>
         <dl>
           <dt>移動</dt><dd>按 WASD 或拖曳左下搖桿，沿著森林小徑移動。</dd>
-          <dt>視角</dt><dd>拖曳畫面或按 Q、E 轉動鏡頭。用滾輪、雙指縮放或按 −、＋ 拉近拉遠。</dd>
-          <dt>指定落點</dt><dd>點選城堡、山壁或地面。拖曳準星或按方向鍵微調。</dd>
-          <dt>爆裂魔法</dt><dd>按空白鍵或點選「爆裂魔法」開始詠唱。魔力耗盡後，等惠惠站起來就能再次施放。</dd>
+          <dt>瞄準與施法</dt><dd>移動滑鼠即可轉動視角。淡色魔法陣標示落點，按滑鼠左鍵立即開始詠唱。</dd>
+          <dt>觸控</dt><dd>拖曳畫面轉動視角，輕點地面、山壁或城堡選擇落點，再按「爆裂魔法」。</dd>
+          <dt>鍵盤與縮放</dt><dd>按 Q、E 轉動視角，方向鍵微調落點，空白鍵施法。用滾輪、雙指或 −、＋ 縮放。</dd>
           <dt>重置</dt><dd>按 R 或下方按鈕，回到起點並瞄準城堡。</dd>
         </dl>
         <form method="dialog"><button type="submit" id="reset">回到起點</button><button type="submit">繼續遊戲</button></form>

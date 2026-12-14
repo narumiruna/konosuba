@@ -4,8 +4,17 @@ import { height, pathX, roadWidth } from "./terrain"
 export const release = 2.8
 export const impact = 3.25
 export const duration = 8
+export const blastRadius = 22
 export const gate = new T.Vector3(13, 17, -84)
 const { smoothstep, clamp } = T.MathUtils
+
+export function spellRadius(distance: number, age: number) {
+  // Fit the targeting seal on the trail, then expand to the same blast size at every range.
+  const seal = blastRadius * Math.min(1, ((distance + 6) / 93) ** 0.67)
+  const expansion =
+    smoothstep(age, release, impact + 0.26) * (1 - smoothstep(age, duration - 0.8, duration))
+  return T.MathUtils.lerp(seal, blastRadius, expansion)
+}
 
 export function phase(age: number) {
   const ready = age >= duration
@@ -50,6 +59,8 @@ export class Orbit {
   elevation = 0.119
   distance = 4.94
   readonly camera = new T.PerspectiveCamera(48, 1, 0.055, 500)
+  private readonly previousView = new T.Matrix4()
+  private readonly followRotation = new T.Quaternion()
   private readonly ray = new T.Raycaster()
   private readonly origin = new T.Vector3()
   private readonly delta = new T.Vector3()
@@ -60,6 +71,27 @@ export class Orbit {
   }
   zoom(scale: number) {
     this.distance = clamp(this.distance * scale, 2.85, 8.6)
+  }
+  frameBlast(aim: T.Vector3, age: number) {
+    const pull = smoothstep(age, release - 0.28, impact + 0.58) * (1 - smoothstep(age, 6, 7.75))
+    if (!pull) return
+
+    // Rise over the trees for nearby impacts and leave room for the expanding smoke.
+    const cam = this.camera
+    const range = cam.position.distanceTo(aim)
+    const proximity = Math.max(0, 1 - range / 75)
+    if (!proximity) return
+    const smoke = smoothstep(age - impact, 0.48, 2.45)
+    const retreat = blastRadius * (2.2 + smoke) * proximity * pull
+    const pitch = 0.6 + this.elevation * 0.34
+    const back = retreat * Math.cos(pitch)
+    cam.position.x += back * Math.sin(this.yaw)
+    cam.position.z += back * Math.cos(this.yaw)
+    cam.position.y += retreat * Math.sin(pitch)
+    this.followRotation.copy(cam.quaternion)
+    cam.lookAt(aim.x, aim.y + blastRadius * 0.24 * pull, aim.z)
+    cam.quaternion.slerp(this.followRotation, (range / (range + retreat)) ** 2)
+    cam.updateMatrixWorld()
   }
   follow(player: T.Vector3, trunks: T.Object3D, shake: number) {
     const cam = this.camera
@@ -94,6 +126,8 @@ export class Orbit {
       Math.hypot(cam.position.x - player.x, cam.position.z - player.z),
     )
     cam.rotation.set(0.133 + 0.047 * descent - pitch, this.yaw, shake, "YXZ")
+    this.previousView.copy(cam.matrixWorld)
     cam.updateMatrixWorld()
+    return !this.previousView.equals(cam.matrixWorld)
   }
 }

@@ -30,6 +30,7 @@ async function play() {
   const hero = createMegumin(scene)
   const position = hero.root.position
   const aim = gate.clone()
+  const surface = new T.Vector3(0, 0, 1)
   const projection = new T.Vector3()
   const orbit = new Orbit()
   const camera = orbit.camera
@@ -38,7 +39,8 @@ async function play() {
   let time = 0
   let angle = 0
   let last = 0
-  let warningUntil = 0
+  let valid = true
+  let previewAt = -Infinity
 
   function resize() {
     camera.aspect = innerWidth / innerHeight
@@ -54,35 +56,38 @@ async function play() {
     orbit.elevation = 0.119
     orbit.distance = 4.94
     aim.copy(gate)
+    surface.set(0, 0, 1)
+    valid = true
+    previewAt = -Infinity
+    last = 0
     age = duration
     sound.stop()
-    warningUntil = 0
   }
   resize()
   reset()
   window.addEventListener("resize", resize)
 
   function select(x: number, y: number) {
-    if (age < duration) return
+    if (age < duration || guide.open) return false
     const hit = world.pick(
       new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight),
       camera,
     )
-    if (!hit) {
-      warningUntil = time + 1.25
-      return
-    }
-    warningUntil = 0
-    aim.copy(hit)
+    valid = !!hit
+    if (!hit) return false
+    aim.copy(hit.point)
+    surface.copy(hit.normal)
+    previewAt = time
     angle = Math.atan2(position.x - aim.x, position.z - aim.z)
+    return true
   }
   function launch() {
-    if (age < duration || guide.open) return
+    if (age < duration || guide.open || !valid) return
     age = 0
-    warningUntil = 0
+    previewAt = -Infinity
     sound.play()
     angle = Math.atan2(position.x - aim.x, position.z - aim.z)
-    if (target.hidden) {
+    if (!projectAim()) {
       orbit.yaw = angle
       orbit.elevation = 0.12
     }
@@ -118,6 +123,11 @@ async function play() {
     fullscreen.ariaPressed = String(!!document.fullscreenElement)
   }
 
+  function projectAim() {
+    projection.copy(aim).project(camera)
+    return Math.abs(projection.x) <= 1 && Math.abs(projection.y) <= 1 && Math.abs(projection.z) < 1
+  }
+
   function frame(now: number) {
     const elapsed = last ? Math.max(0, (now - last) / 1000) : 0
     last = now
@@ -130,27 +140,30 @@ async function play() {
     const heading = state.ready ? walk(position, right, forward, orbit.yaw, dt) : null
     if (heading !== null) angle = heading
     const shake = reduced.matches ? 0 : Math.sin(age * 63) * state.flash * 0.018
-    orbit.follow(position, world.trunks, shake)
-    projection.copy(aim).project(camera)
+    const moved = orbit.follow(position, world.trunks, shake)
+    if (!reduced.matches && !state.ready) orbit.frameBlast(aim, age)
+    if (state.ready && moved && elapsed > 0) previewAt = time
+    const pointer = state.ready && input.pointer(moved)
+    if (pointer) select(pointer.x, pointer.y)
+    if (ax || ay) {
+      const visible = valid && projectAim()
+      select(
+        (visible ? (projection.x + 1) / 2 : 0.5) * innerWidth + ax * dt * 235,
+        (visible ? (1 - projection.y) / 2 : 0.58) * innerHeight + ay * dt * 235,
+      )
+    }
+    target.hidden = !state.ready || !valid || !projectAim()
     const x = ((projection.x + 1) * innerWidth) / 2
     const y = ((1 - projection.y) * innerHeight) / 2
-    const onScreen =
-      Math.abs(projection.x) <= 1 && Math.abs(projection.y) <= 1 && Math.abs(projection.z) < 1
-    if (ax || ay)
-      select(
-        (onScreen ? x : innerWidth / 2) + ax * dt * 235,
-        (onScreen ? y : innerHeight * 0.58) + ay * dt * 235,
-      )
-    target.hidden = !state.ready || !onScreen
     target.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`
     const meters = `${Math.round(aim.distanceTo(position))} m`
     if (distance.textContent !== meters) distance.textContent = meters
-    cast.disabled = !state.ready
+    cast.disabled = !state.ready || !valid
     if (label.textContent !== state.label) label.textContent = state.label
     fill.style.transform = `scaleX(${state.mana})`
     const power = `${Math.round(state.mana * 100)} / 100`
     if (mp.textContent !== power) mp.textContent = power
-    const message = time < warningUntil ? "請瞄準地面、山壁或城堡" : state.chant
+    const message = valid ? state.chant : "請瞄準地面、山壁或城堡"
     if (notice.textContent !== message) notice.textContent = message
     const motion = reduced.matches ? 0 : time
     hero.animate(
@@ -163,7 +176,8 @@ async function play() {
       state.fallen,
     )
     world.update(motion, state.daylight, camera, position)
-    spell(age, hero.root, hero.jewel, aim, camera, reduced.matches, motion)
+    const preview = target.hidden ? 0 : 1 - T.MathUtils.smoothstep(time - previewAt, 0.45, 1.25)
+    spell(age, hero.root, hero.jewel, aim, camera, reduced.matches, motion, surface, preview)
     renderer.render(scene, camera)
   }
   renderer.setAnimationLoop(frame)

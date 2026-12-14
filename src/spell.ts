@@ -1,5 +1,5 @@
 import * as T from "three"
-import { duration, impact, release } from "./game"
+import { duration, impact, release, spellRadius } from "./game"
 import { explosion } from "./vfx/blast"
 import { cyan, flame, gold, halo, noiseVolume, smooth, trails } from "./vfx/light"
 import { seals } from "./vfx/seals"
@@ -155,6 +155,8 @@ export function createSpell(scene: T.Scene) {
     camera: T.Camera,
     reduced: boolean,
     time: number,
+    surface: T.Vector3,
+    preview: number,
   ): void {
     hero.getWorldPosition(feet)
     tip.getWorldPosition(gem)
@@ -164,8 +166,8 @@ export function createSpell(scene: T.Scene) {
     const power = 1 - smooth(since, -0.03, 0.4)
     const idle = 1 - smooth(age, 0, 1.33) + smooth(age, duration - 1.8, duration)
     const energy = smooth(age, 0, release) * power
-    const distance = feet.distanceTo(aim)
-    const radius = 0.248 * distance + 0.46
+    const size = spellRadius(feet.distanceTo(aim), age)
+    const radius = reduced ? Math.min(size, camera.position.distanceTo(aim) * 0.52) : size
     const strike = reduced ? 0 : Math.exp(-Math.abs(since) * 6.3)
     const twinkle = 0.86 + 0.13 * Math.sin(t * 3.65)
     const travel = (age - release) / (impact - release)
@@ -193,7 +195,7 @@ export function createSpell(scene: T.Scene) {
     )
     focus(gem, camera, 1.13, charge * 0.85, 0.114, -0.19)
     beacon(aim, camera, radius * 1.65, energy * 0.87, radius * 0.1)
-    circles(age, feet, gem, aim, radius, power, reduced)
+    circles(age, feet, gem, aim, radius, power, reduced, surface, preview)
     trail.begin(camera)
     if (idle > 0.001) wisps(t, idle)
     if (idle + charge > 0.001) motes(t, idle + charge, charge)
