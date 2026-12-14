@@ -1,8 +1,16 @@
 import * as T from "three"
 
 const { smoothstep, lerp } = T.MathUtils
-export const pathX = (z: number) => -z * 0.1 - 1.4 * Math.sin(z * 0.255)
-export const roadWidth = (z: number) => 2.05 + 0.21 * Math.sin(z * 0.64) + 0.13 * Math.sin(z * 1.7)
+export const trail = { ravine: -23, forestEnd: 64 } as const
+// Leave the original approach untouched; the new forest trail winds between two clearings.
+export const pathX = (z: number) =>
+  -z * 0.1 - 1.4 * Math.sin(z * 0.255) + 6 * smoothstep(z, 16, 25) * Math.sin((z - 16) * 0.125)
+export const roadWidth = (z: number) =>
+  2.05 +
+  0.21 * Math.sin(z * 0.64) +
+  0.13 * Math.sin(z * 1.7) +
+  3 * (1 - smoothstep(Math.abs(z - 31), 2.4, 8.5)) +
+  4 * (1 - smoothstep(Math.abs(z - 56), 3.5, 9))
 export const roadside = (x: number, z: number) => Math.abs(x - pathX(z)) - roadWidth(z)
 
 // Share the same elevation function between the ground mesh, walking and props.
@@ -36,7 +44,7 @@ export function randomSource(seed: number) {
 export function makeGround(scene: T.Scene, soil: T.Texture) {
   soil.wrapS = soil.wrapT = T.MirroredRepeatWrapping
   soil.anisotropy = 4
-  const land = new T.PlaneGeometry(2, 2, 80, 174)
+  const land = new T.PlaneGeometry(2, 2, 80, 210)
   const pos = land.getAttribute("position")
   const uv = land.getAttribute("uv")
   const tint = new T.Float32BufferAttribute(new Float32Array(pos.count * 3), 3)
@@ -48,7 +56,7 @@ export function makeGround(scene: T.Scene, soil: T.Texture) {
     // Concentrate vertices along the winding, walkable portion of the road.
     const u = pos.getX(i)
     const v = -pos.getY(i)
-    const z = v * 28 - 3 + (v < 0 ? 57 : 9) * v ** 9
+    const z = v * 28 - 3 + (v < 0 ? 57 : 9) * v ** 9 + 48 * Math.max(0, v) ** 3
     const x = pathX(z) + 11 * u + 27 * u ** 5
     const edge = roadside(x, z) + random() * 0.48 - 0.26
     const shade =

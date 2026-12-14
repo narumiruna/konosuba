@@ -111,10 +111,10 @@ function pines(scene: T.Scene, branch: T.Texture) {
   const offsets = [0]
   const colors: T.Color[] = []
   const distant: T.Object3D[] = []
-  function pine(x: number, z: number, h: number, base = 0.18) {
+  function pine(x: number, z: number, h: number, base = 0.18, extension = false) {
     const y = height(x, z) - 0.24
     const w = h * (0.14 + random() * 0.078)
-    if (z < -36 || z > 29 || Math.abs(x - pathX(z)) > 16) {
+    if (z < -36 || z > (extension ? 69 : 29) || Math.abs(x - pathX(z)) > 16) {
       const o = at(x, y, z, w, h, w)
       o.rotation.y = random() * tau
       distant.push(o)
@@ -160,7 +160,13 @@ function pines(scene: T.Scene, branch: T.Texture) {
     const x = pathX(z) + (i % 2 ? 1 : -1) * (5.3 + random() * 29)
     if (z > -32 && z < 3 && Math.abs(x) < 7 - z * 0.46) continue
     const h = 3 + random() * 7.3
-    pine(x, z, h)
+    if (z <= 16 || roadside(x, z) >= 0.9) pine(x, z, h)
+  }
+  const behind = randomSource(3181)
+  for (let i = 0; i < 134; i++) {
+    const z = 23 + behind() * 52
+    const x = pathX(z) + (i % 2 ? 1 : -1) * (roadWidth(z) + 1.4 + behind() * 25)
+    pine(x, z, 3.8 + behind() * 6.4, 0.19, true)
   }
   const bark = new T.CylinderGeometry(0.18, 1, 1, 9).translate(0, 0.5, 0)
   const stems = batch(scene, bark, new T.MeshLambertMaterial({ color: 0x382c38 }), trunks)
@@ -209,10 +215,15 @@ function stones(scene: T.Scene, soil: T.Texture) {
   const random = randomSource(143)
   const copies: T.Object3D[] = []
   const colors: T.Color[] = []
-  for (let i = 0; i < 1200; i++) {
-    const z = random() * 57 - 34
+  for (let i = 0; i < 1840; i++) {
+    const z = i < 1200 ? random() * 57 - 34 : 19 + random() * 54
     const side = i % 2 ? 1 : -1
-    const offset = i < 450 ? (random() - 0.33) * 7 : random() * 3.3 + 1.3
+    const offset =
+      i < 450
+        ? (random() - 0.33) * 7
+        : i < 1200
+          ? random() * 3.3 + 1.3
+          : roadWidth(z) + random() * 3
     const x = pathX(z) + offset * side
     const edge = roadside(x, z)
     const r = edge < 0.32 ? 0.028 + random() ** 3 * 0.125 : 0.045 + random() ** 5 * 0.88
@@ -227,6 +238,21 @@ function stones(scene: T.Scene, soil: T.Texture) {
     s.rotation.set(random() * 0.55, random() * tau, random() * 0.7)
     copies.push(s)
     colors.push(new T.Color(edge < 0 ? 0xdbccf2 : 0x7d849e).multiplyScalar(0.6 + random() * 0.74))
+  }
+  // Readable silhouettes distinguish the two clearings without adding new collision rules.
+  for (const [z, side, span, size] of [
+    [31, -1, 2.2, 1.18],
+    [56, 1, 4.4, 1.55],
+  ]) {
+    for (let i = 0; i < 5; i++) {
+      const zz = z + (i - 2) * span * 0.58
+      const x = pathX(zz) + side * (roadWidth(zz) + 1.9 + (i % 2) * 1.1)
+      const r = size * (1 - 0.22 * Math.abs(i - 2))
+      const s = at(x, height(x, zz) - 0.12, zz, r, r * 0.95, r * 0.93)
+      s.rotation.y = random() * tau
+      copies.push(s)
+      colors.push(new T.Color(i % 2 ? 0x8c859a : 0x9e9bb4))
+    }
   }
   const rock = new T.IcosahedronGeometry(1)
   const geo = rock.getAttribute("position")
@@ -246,8 +272,8 @@ function meadow(scene: T.Scene) {
   const greens = [0x828253, 0x769264, 0xc1af69, 0x636e68, 0x44654b, 0xc98454].map(
     (c) => new T.Color(c),
   )
-  for (let i = 0; i < 8800; i++) {
-    const z = rnd() * 42 - 24
+  for (let i = 0; i < 12400; i++) {
+    const z = i < 8800 ? rnd() * 42 - 24 : 18 + rnd() * 53
     const x = pathX(z) + (i % 2 ? 1 : -1) * (roadWidth(z) - 0.27 + rnd() ** 1.28 * 4.4)
     const y = height(x, z) - 0.029
     const scale = 0.1 + (0.26 + 0.12 * Math.sin(x * 3 + z)) * rnd()

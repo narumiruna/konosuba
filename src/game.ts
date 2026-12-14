@@ -1,5 +1,5 @@
 import * as T from "three"
-import { height, pathX, roadWidth } from "./terrain"
+import { height, pathX, roadWidth, trail } from "./terrain"
 
 export const release = 2.8
 export const impact = 3.25
@@ -101,7 +101,7 @@ export function jumpHeight(elapsed: number) {
   return 4 * t * (1 - t)
 }
 
-// The player stays on the trail and its shoulders; the slope beyond is a ravine.
+// The player follows the trail through the forest but cannot cross the ravine.
 export function walk(
   position: T.Vector3,
   right: number,
@@ -112,7 +112,11 @@ export function walk(
 ) {
   if (!right && !forward) return null
   const speed = (dt * (running ? 5.7 : 2.85)) / Math.max(1, Math.hypot(right, forward))
-  const z = clamp(position.z - speed * (forward * Math.cos(yaw) + right * Math.sin(yaw)), -23, 16)
+  const z = clamp(
+    position.z - speed * (forward * Math.cos(yaw) + right * Math.sin(yaw)),
+    trail.ravine,
+    trail.forestEnd,
+  )
   const edge = roadWidth(z) + 0.52
   const x = clamp(
     position.x + speed * (right * Math.cos(yaw) - forward * Math.sin(yaw)),
