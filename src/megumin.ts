@@ -162,7 +162,8 @@ export function createMegumin(scene: T.Scene) {
     jewel.position.y = 75 + 0.62 * Math.sin(time * 3.2)
     material.uniforms.magic.value = light
     jewel.getWorldPosition(material.uniforms.ruby.value)
-    flutter(time, stride * (1 + 0.45 * run) + jump, lift, fallen)
+    const wind = Math.max(walk * (0.38 + 0.62 * run), 0.56 * jump, 0.68 * lift)
+    flutter(time, dt, wind, fallen)
   }
   animate(0, 0, "idle", 0, 0, 0, 0)
   return { root, jewel, animate }
