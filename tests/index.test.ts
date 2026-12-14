@@ -16,6 +16,7 @@ import {
   walk,
 } from "../src/game"
 import { cloak } from "../src/hero/cloak"
+import { expression } from "../src/hero/expression"
 import { createMegumin } from "../src/megumin"
 import { height, roadside } from "../src/terrain"
 
@@ -151,6 +152,26 @@ test.each([false, true])(
     }
   },
 )
+
+test("facial expressions follow the chant and reset to the resting pose", () => {
+  const features = new Group()
+  const pose = expression(features, new MeshBasicMaterial())
+  const bounds = () => new Box3().setFromObject(features, true)
+  const rest = bounds()
+  pose(0, 1, 0, "chant")
+  const chanting = bounds()
+  expect(chanting.max.y).toBeLessThan(rest.max.y)
+  expect(chanting.min.y).toBeLessThan(rest.min.y)
+
+  pose(0, 1, 0, "shout")
+  const shout = bounds()
+  expect(shout.min.y).toBeLessThan(chanting.min.y)
+  expect(shout.max.y).toBe(chanting.max.y)
+  pose(0, 0, 1, "silent")
+  expect(bounds().min.y).toBeGreaterThan(shout.min.y)
+  pose(0, 0, 0, "silent")
+  expect(bounds()).toEqual(rest)
+})
 
 test("the cloak hangs below the knees and settles gradually after a sprint", () => {
   const spine = new Group()
