@@ -30,7 +30,7 @@ main,
 #stage {
   display: block;
   touch-action: none;
-  cursor: crosshair;
+  cursor: pointer;
 }
 .vignette {
   pointer-events: none;
@@ -276,6 +276,10 @@ nav svg,
   align-items: center;
   gap: 4px;
 }
+#stage[data-locked] ~ .hints .enter,
+#stage:not([data-locked]) ~ .hints .unlock {
+  display: none;
+}
 .hints span + span:before {
   content: "";
   height: 18px;
@@ -506,6 +510,21 @@ form button:last-child {
     height: 65px;
   }
 }
+@media (pointer: fine) and (max-width: 930px) {
+  .hints {
+    display: flex;
+    max-width: calc(100% - 240px);
+    text-wrap: balance;
+  }
+  .hints span:not(.enter, .unlock),
+  .hints span:before,
+  #stick {
+    display: none;
+  }
+  #cast kbd {
+    display: inline-flex;
+  }
+}
 @media (max-width: 630px), (max-height: 540px) {
   :root {
     --edge: 16px;
@@ -583,6 +602,9 @@ form button:last-child {
   }
   nav {
     gap: 5px;
+  }
+  .hints svg {
+    display: none;
   }
   nav button,
   .language {
