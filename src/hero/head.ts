@@ -6,20 +6,24 @@ const hair = 0x39212d
 // Curved, tapered locks. The two ridges give each lock its own strip of light.
 function locks(p: Part) {
   const strand = (c: number, a: XYZ, b: XYZ, d: XYZ, w: number, angle = 0) => {
-    p.add(
-      grid(9, 9, (u, t) => {
-        const radius = w * (0.56 + 0.92 * Math.sin(Math.PI * t)) * (1 - t ** 1.44) + 0.026
-        const x = radius * Math.cos(u * tau)
-        const z = 0.43 * radius * Math.sin(u * tau)
-        const axis = (i: number) => a[i] * (1 - t) ** 2 + 2 * t * (1 - t) * b[i] + d[i] * t * t
-        return [
-          axis(0) + x * Math.cos(angle) + z * Math.sin(angle),
-          axis(1),
-          axis(2) - x * Math.sin(angle) + z * Math.cos(angle),
-        ]
-      }),
-      c,
-    )
+    const lock = grid(9, 9, (u, t) => {
+      const radius = w * (0.56 + 0.92 * Math.sin(Math.PI * t)) * (1 - t ** 1.44) + 0.026
+      const x = radius * Math.cos(u * tau)
+      const z = 0.43 * radius * Math.sin(u * tau)
+      const axis = (i: number) => a[i] * (1 - t) ** 2 + 2 * t * (1 - t) * b[i] + d[i] * t * t
+      return [
+        axis(0) + x * Math.cos(angle) + z * Math.sin(angle),
+        axis(1),
+        axis(2) - x * Math.sin(angle) + z * Math.cos(angle),
+      ]
+    })
+    p.add(lock, c)
+    const color = lock.getAttribute("color")
+    const pos = lock.getAttribute("position")
+    for (let i = 0; i < pos.count; i++) {
+      const light = 1 - 0.08 * Math.max(0, pos.getY(i) - 17)
+      color.setXYZ(i, light * color.getX(i), light * color.getY(i), light * color.getZ(i))
+    }
   }
   p.add(
     grid(42, 10, (u, t) => {
@@ -69,18 +73,22 @@ function locks(p: Part) {
     strand(hair, [s * 11.48, 19, -7], [s * 16, 4, -6], [s * 17.4 - 2.8, -1.2, 2], 2.7, s * -0.92)
   }
   for (const [x, tip, y, w] of [
-    [-9, -8, 9, 3],
-    [-6, -3.71, 13.02, 3.7],
-    [-3, 0.42, 11.48, 2.9],
-    [0.8, 2.43, 14.15, 2.99],
-    [3, 6.8, 14.5, 3.1],
-    [6.5, 9.55, 10.19, 2.63],
-    [9.23, 9.28, 7.4, 1.7],
+    [-9, -8.6, 9.7, 2.72],
+    [-6.6, -4.32, 13.43, 3.04],
+    [-3.5, 0.36, 11.82, 2.61],
+    [-0.15, 2.35, 14.32, 2.85],
+    [3.32, 6.84, 14.7, 2.94],
+    [6.8, 9.64, 10.19, 2.51],
+    [9.24, 9.7, 7.5, 1.63],
+    [-5.25, -3.25, 13.5, 0.73],
+    [1.44, 4.41, 14.92, 0.69],
+    [7.75, 8.39, 11.96, 0.92],
   ]) {
+    const fine = w < 1
     strand(
-      0x452632,
-      [x * 0.75, 25, -9.5],
-      [x - 1.02, 19, -17 + 0.046 * x * x],
+      fine ? 0x552e38 : 0x452632,
+      [x * 0.72, 25.6 - 0.11 * Math.abs(x), -9.5],
+      [x - 1.02, 18.6, (fine ? -18.7 : -17) + 0.046 * x * x],
       [tip, y, -13.66 + 0.043 * tip * tip],
       w,
       -x * 0.075,
@@ -89,41 +97,46 @@ function locks(p: Part) {
 }
 
 function hat(p: Part) {
+  const trim = 0.941
   const brim = (u: number, t: number): XYZ => {
     const a = tau * u
     const x = Math.sin(a)
     const z = Math.cos(a)
-    const r = 17 + t * (28.4 + 1.44 * Math.sin(3 * a + 0.55))
+    // The crown meets the brim at t = 0. Continue the same surface inwards into the hair.
+    if (t < 0) {
+      const radius = 20.5 + 34 * t
+      return [radius * x, 24.4 - (29 + 12 * x * x) * t * t, radius * z]
+    }
+    const edge = 45.4 + 1.44 * Math.sin(3 * a + 0.55)
+    const slope = -4.16 - 4.55 * z + 2.88 * x
+    const fold = 2.53 * Math.cos(3 * a + 0.83) + 1.2 * Math.sin(5 * a)
     return [
-      r * x,
-      24.4 +
-        t * (-4.16 - 4.55 * z + 2.88 * x) +
-        t * t * (2.53 * Math.cos(3 * a + 0.83) + 1.2 * Math.sin(5 * a)),
-      r * z * 0.89,
+      x * (20.5 + (edge - 20.5) * t),
+      24.4 + t * t * ((2 - t) * slope + fold - 1.52 * x * x),
+      z * (20.5 + (0.89 * edge - 20.5) * t),
     ]
   }
+  // The underside sits below the crown seam and meets the piping at the edge.
   p.add(
-    grid(88, 12, (u, t) => brim(u, 0.941 * t)),
+    grid(88, 9, (u, t) => brim(u, trim * t)),
     plum,
   )
-  p.loft(
-    ink,
-    [
-      [0, 22.46, 0, 10],
-      [0, 23, 0, 19, 17.5],
-      [0, 24.65, 0, 20.04, 18.2],
-    ],
-    64,
+  p.add(
+    grid(88, 12, (u, t) => {
+      const v = (4 * t - 1) / 3
+      const [x, y, z] = brim(u, trim * v)
+      return [x, y - 0.62 * (1 - v * v), z]
+    }),
+    plum,
   )
   p.add(
-    grid(88, 2, (u, t) => brim(u, 0.941 + 0.06 * t)),
+    grid(88, 2, (u, t) => brim(u, trim + (1 - trim) * t)),
     gold,
   )
   p.ring(glint, (u) => brim(u, 1), 0.55, 72)
-  p.ring(0x8c4535, (u) => brim(u, 0.939), 0.23, 72)
+  p.ring(0x8c4535, (u) => brim(u, trim), 0.23, 72)
   // Sections turn sideways over the fold, continuing to the drooping point.
   const sections = [
-    [0, 23.31, 20.5, 0],
     [0, 25, 20.13, 0],
     [0.17, 27.6, 18.6, 0],
     [0.7, 35, 15.48, 0],
@@ -138,15 +151,16 @@ function hat(p: Part) {
     [-11.7, 55.91, 8.12, 1.53],
     [-14.6, 55, 7.34, 1.99],
     [-18.7, 51.46, 5.7, 2.18],
-    [-22.6, 49.84, 5.13, 2.01],
-    [-26.77, 49.65, 4.21, 1.82],
-    [-29, 48.4, 3.56, 2.21],
-    [-34.7, 39.72, 0.68, 2.65],
-    [-35.45, 38.98, 0, 2.65],
+    [-22.6, 49.56, 5.13, 2.01],
+    [-26.77, 49.01, 4.21, 1.82],
+    [-29, 47.42, 3.56, 2.21],
+    [-34.7, 39.13, 0.68, 2.65],
+    [-35.45, 37.48, 0, 2.65],
   ]
   p.add(
-    grid(44, sections.length - 1, (u, t) => {
-      const [x, y, r, tilt] = sections[Math.round(t * (sections.length - 1))]
+    grid(44, sections.length, (u, t) => {
+      if (t === 0) return brim(u, 0)
+      const [x, y, r, tilt] = sections[Math.round(t * sections.length) - 1]
       const a = tau * u
       const f =
         r *
@@ -166,7 +180,7 @@ function hat(p: Part) {
     const r = 21.29 - 3.83 * t
     return [
       0.46 * t + r * Math.sin(a),
-      26.07 + 9.5 * t + 0.8 * Math.sin(a - 0.53),
+      26.32 + 9.25 * t + 0.8 * Math.sin(a - 0.53),
       r * Math.cos(a) + 0.65,
     ]
   }
@@ -204,16 +218,17 @@ function hat(p: Part) {
       gold,
     )
   }
-  p.rod(gold, [-34.41, 40.52, 3], [-35.95, 38.05, 3], 1.35, 1.24)
+  const [tipX, tipY] = sections[sections.length - 1]
+  p.rod(gold, [tipX + 1, tipY + 1.5, 3], [tipX - 0.5, tipY - 1, 3], 1.35, 1.24)
   for (let i = 0; i < 5; i++) {
     const side = i - 2
     p.loft(
       [0xff7924, 0xffb52a, 0xffd554, 0xff9a22, 0xffbc38][i],
       [
-        [-43 + side * 1.61, 26.31 + Math.abs(side) * 1.63, 3 + side * 1.15, 0.05],
-        [-41 + side * 1.3, 31, 3 + side, 2.35, 1.48],
-        [-39.37 + side * 0.87, 35.4, 3 + side * 0.7, 2.1, 1.67],
-        [-35.75, 38.25, 3, 0.75],
+        [tipX - 5.1 + side * 1.61, tipY - 13.7 + Math.abs(side) * 1.63, 3 + side * 1.15, 0.05],
+        [tipX - 4.5 + side * 1.3, tipY - 8.3, 3 + side, 2.35, 1.48],
+        [tipX - 3.1 + side * 0.87, tipY - 3.8, 3 + side * 0.7, 2.1, 1.67],
+        [tipX - 0.3, tipY - 0.73, 3, 0.75],
       ],
       10,
     )

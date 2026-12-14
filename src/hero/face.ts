@@ -2,13 +2,15 @@ import { glint, gold, grid, ink, type Part, skin, tau, wine, type XYZ } from "..
 
 // Height, half-width, depth and centre of each horizontal section, in cm.
 const profile = [
-  [0, 0.25, 0.3, -6],
-  [0.5, 2.1, 2.1, -5.65],
-  [1, 3.3, 3.44, -5.1],
-  [2, 5.14, 4.96, -4.49],
-  [3, 6.5, 6, -4],
-  [5, 8.55, 8.3, -2.55],
-  [6.5, 9.66, 9.6, -1.73],
+  [0, 0, 0, -6.35],
+  [0.35, 1.45, 1.58, -5.94],
+  [0.85, 2.58, 2.94, -5.33],
+  [1.5, 3.75, 4.35, -4.64],
+  [2.4, 5.13, 5.76, -3.84],
+  [3.45, 6.55, 7, -3.15],
+  [4.6, 7.89, 8.1, -2.55],
+  [5.7, 8.97, 9.03, -2.03],
+  [6.5, 9.62, 9.59, -1.73],
   [7, 9.94, 9.92, -1.52],
   [7.5, 10.19, 10.22, -1.34],
   [8, 10.41, 10.48, -1.16],
@@ -22,6 +24,10 @@ const profile = [
   [27, 0.1, 0.1, 0],
 ]
 
+function nose(x: number, y: number) {
+  return 0.66 * Math.exp(-1.05 * x * x - 0.6 * (y - 7.83) ** 2)
+}
+
 // Follow the same cheek curvature for the skin, eyelids, straps and lips.
 export function onFace(x: number, y: number, depth: number): XYZ {
   let i = 1
@@ -32,7 +38,8 @@ export function onFace(x: number, y: number, depth: number): XYZ {
   const w = a[1] + t * (b[1] - a[1])
   const d = a[2] + t * (b[2] - a[2])
   const z = a[3] + t * (b[3] - a[3])
-  return [x, y, z - d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) - depth]
+  const front = w > 0 ? Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) : 0
+  return [x, y, z - d * front - nose(x, y) - depth]
 }
 
 export function face(p: Part) {
@@ -41,10 +48,9 @@ export function face(p: Part) {
     const a = tau * u + 0.36 * Math.sin(tau * u)
     const x = Math.sin(a) * w
     const front = -Math.cos(a)
-    const nose = y < 6.8 ? 0 : 1.08 * Math.exp(-1.14 * x * x - 0.66 * (y - 7.75) ** 2)
-    return [x, y, z - d * front - nose * Math.max(front, 0)]
+    return [x, y, z - d * front - nose(x, y) * Math.max(front, 0)]
   })
-  p.add(head, skin)
+  p.add(head, skin, -1)
   const pos = head.getAttribute("position")
   const colors = head.getAttribute("color")
   for (let i = 0; i < pos.count; i++) {
@@ -66,8 +72,8 @@ export function face(p: Part) {
     for (const x of [5.64, 6.32, 7])
       p.rod(0xd96c69, onFace(s * x, 7.6, 0.09), onFace(s * (x + 0.33), 8.33, 0.09), 0.05, 0.026)
   }
-  p.oval(0xffecd0, [0.1, 7.9, -12.66], [0.16, 0.11, 0.076])
-  p.rod(0xc06a5a, [-0.46, 7.14, -12.06], [-0.09, 7.03, -12.24], 0.069, 0.025)
+  p.oval(0xffefd6, onFace(0.13, 7.91, 0.02), [0.15, 0.095, 0.054])
+  p.rod(0xc47866, onFace(-0.45, 7.19, 0.034), onFace(-0.09, 7.08, 0.04), 0.057, 0.021)
 
   p.cord(ink, [onFace(-5, 12, 0.2), onFace(0.5, 15.5, 0.21), onFace(7, 19, 0.26)], 0.29)
   p.cord(ink, [onFace(-6.1, 10, 0.17), onFace(-9.4, 9.58, 0.26), [-11.8, 10, -1]], 0.29)
