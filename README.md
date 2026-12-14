@@ -32,7 +32,7 @@ Left-click the scene to enter mouse look. The browser hides the cursor and keeps
 | Zoom                                  | Mouse wheel or − / +                     | Pinch                             |
 | Select a target                       | Center reticle or arrow keys             | Tap a surface or drag the reticle |
 | Cast                                  | Right-click in mouse look or press Enter | Explosion                         |
-| Reset position, camera, target and MP | R                                        | ? → Restart                       |
+| Restore scenery, position, aim and MP | R                                        | ? → Restart                       |
 
 Holding Shift doubles your speed and switches the character from walking to a running stride. You can jump while standing, walking, or running. Land before jumping again. Holding Space does not repeat the jump.
 
@@ -40,7 +40,9 @@ If the browser blocks pointer lock, click the scene again after a short wait or 
 
 A faint magic circle marks the target as you aim. It fades when the camera stops. The blast reaches the same size in the world at every range. For close casts, the camera pulls back to show the fireball, then returns to your chosen view. Aiming at the sky does not spend MP.
 
-Casting locks the target and movement for eight seconds. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. Audio is synthesized locally. With reduced motion enabled, the camera stays in place without shaking and nearby effects are scaled to fit the view.
+The 22 m blast can collapse castle walls and towers, break trees and rocks, and scorch the trail. Damage persists after MP recovers. Cast again to destroy more scenery, or press **R** (on touch, **? → Restart**) to restore the scene, camera, target, starting position, and MP. You can reset even during an explosion.
+
+Casting locks the target and movement for eight seconds. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. Audio is synthesized locally. With reduced motion enabled, the camera stays in place without shaking, nearby effects are scaled to fit the view, and rubble appears without flying debris.
 
 ## Assets
 

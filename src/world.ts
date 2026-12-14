@@ -1,7 +1,9 @@
 import * as T from "three"
 import { createCastle } from "./castle"
 import { makeForest } from "./forest"
-import { makeGround, randomSource, ranges } from "./terrain"
+import { blastRadius } from "./game"
+import { makeGround, randomSource, ranges, scorchMarks } from "./terrain"
+import { createDebris } from "./vfx/debris"
 import { noiseShader, noiseVolume } from "./vfx/light"
 
 function makeSky(scene: T.Scene, clouds: T.Texture) {
@@ -124,17 +126,28 @@ export async function createWorld(scene: T.Scene) {
   const mist = valleyMist(scene)
   const ground = makeGround(scene, soil)
   const mountains = ranges(scene)
-  const { trunks, rocks } = makeForest(scene, branch, soil)
+  const forest = makeForest(scene, branch, soil)
   const castle = createCastle(scene)
-  const fort = scene.getObjectByName("fortress")
-  if (!fort) throw new Error("Missing castle")
+  const scorch = scorchMarks(ground)
+  const debris = createDebris(scene)
   scene.updateMatrixWorld()
   const ray = new T.Raycaster()
   const transform = new T.Matrix4()
   const normalMatrix = new T.Matrix3()
-  const surfaces = [ground, fort, trunks, rocks, ...mountains]
+  const surfaces = [
+    ground,
+    castle.group,
+    forest.trunks,
+    forest.rocks,
+    forest.far,
+    debris.rubble,
+    ...mountains,
+  ]
   function pick(coords: T.Vector2, camera: T.Camera) {
     ray.setFromCamera(coords, camera)
+    return firstHit()
+  }
+  function firstHit() {
     const hit = ray.intersectObjects(surfaces, true)[0]
     if (!hit) return
     const { object, point, instanceId } = hit
@@ -152,9 +165,34 @@ export async function createWorld(scene: T.Scene) {
   }
   return {
     pick,
-    trunks,
+    retarget(aim: T.Vector3, camera: T.Camera) {
+      ray.ray.origin.copy(camera.position)
+      ray.ray.lookAt(aim)
+      const hit = firstHit()
+      if (hit && hit.point.distanceTo(aim) <= blastRadius) return hit
+      // When the skyline falls below a touch or keyboard target, aim at its ruins.
+      ray.ray.origin.copy(aim).y += 0.1
+      ray.ray.direction.set(0, -1, 0)
+      return firstHit() ?? hit
+    },
+    trunks: forest.trunks,
+    destroy(aim: T.Vector3, reduced: boolean) {
+      const blast = new T.Sphere(aim, blastRadius)
+      const scatter = debris.burst(blast, reduced)
+      castle.damage(blast, scatter)
+      forest.damage(blast, scatter)
+      scorch.burn(blast)
+    },
+    reset() {
+      castle.reset()
+      forest.reset()
+      scorch.reset()
+      debris.reset()
+    },
+    updateDebris: debris.update,
     update(time: number, daylight: number, camera: T.Camera, player: T.Vector3) {
       castle.update(time)
+      debris.smolder(time)
       for (const ridge of mountains) ridge.material.color.setScalar(daylight)
       dome.position.copy(camera.position)
       shader.uniforms.light.value = daylight

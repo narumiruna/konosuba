@@ -72,6 +72,33 @@ export function makeGround(scene: T.Scene, soil: T.Texture) {
   return ground
 }
 
+export function scorchMarks(ground: T.Mesh) {
+  const vertices = ground.geometry.getAttribute("position")
+  const colors = ground.geometry.getAttribute("color")
+  const rest = colors.array.slice()
+  const point = new T.Vector3()
+  return {
+    burn(blast: T.Sphere) {
+      for (let i = 0; i < vertices.count; i++) {
+        point.fromBufferAttribute(vertices, i)
+        const d = point.distanceTo(blast.center) / blast.radius
+        if (d >= 1) continue
+        const ash = 0.13 + 0.07 * Math.sin(2 * point.x + point.z) + 0.05 * Math.cos(4 * point.z)
+        const shade = lerp(ash, 1, smoothstep(d + ash * 0.45, 0.36, 1.03))
+        for (let c = 0; c < 3; c++) {
+          const k = i * 3 + c
+          colors.array[k] = Math.min(colors.array[k], rest[k] * shade)
+        }
+      }
+      colors.needsUpdate = true
+    },
+    reset() {
+      colors.array.set(rest)
+      colors.needsUpdate = true
+    },
+  }
+}
+
 export function ranges(scene: T.Scene) {
   const ridges = []
   const random = randomSource(4958)

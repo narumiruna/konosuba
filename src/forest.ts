@@ -1,7 +1,71 @@
 import * as T from "three"
 import { height, pathX, randomSource, roadside, roadWidth } from "./terrain"
+import type { Scatter } from "./vfx/debris"
 
 const tau = Math.PI * 2
+
+// Keep instance IDs stable so only the branches of the struck tree disappear.
+function breakable(
+  mesh: T.InstancedMesh,
+  kind: "tree" | "rock" | "flower",
+  foliage?: {
+    mesh: T.InstancedMesh
+    offsets: number[]
+  },
+) {
+  const tree = kind === "tree"
+  const original = mesh.instanceMatrix.array.slice()
+  const leaves = foliage?.mesh.instanceMatrix.array.slice()
+  const broken = new Set<number>()
+  const matrix = new T.Matrix4()
+  const hidden = new T.Matrix4().makeScale(0, 0, 0)
+  const point = new T.Vector3()
+  const size = new T.Vector3()
+
+  function damage(blast: T.Sphere, scatter: Scatter) {
+    const before = broken.size
+    for (let i = 0; i < mesh.count; i++) {
+      if (broken.has(i)) continue
+      matrix.fromArray(original, i * 16)
+      point.setFromMatrixPosition(matrix)
+      size.setFromMatrixScale(matrix)
+      if (tree) point.y = T.MathUtils.clamp(blast.center.y, point.y, point.y + size.y)
+      if (point.distanceTo(blast.center) > blast.radius + (tree ? 0 : size.x)) continue
+      broken.add(i)
+      if (tree) {
+        point.y = height(point.x, point.z)
+        scatter(point, "wood", size.y)
+        if (foliage) {
+          const { offsets, mesh: branches } = foliage
+          for (let k = offsets[i]; k < offsets[i + 1]; k++) branches.setMatrixAt(k, hidden)
+          // Only near trees have a separate trunk to leave behind as a stump.
+          matrix.makeScale(size.x, 0.4 + size.y * 0.035, size.z)
+          matrix.setPosition(point.x, point.y - 0.16, point.z)
+        } else matrix.copy(hidden)
+      } else if (kind === "rock" && size.x > 0.24) {
+        scatter(point, "rock", size.x)
+        matrix.scale(size.set(0.62, 0.39, 0.55))
+      } else {
+        matrix.copy(hidden)
+      }
+      mesh.setMatrixAt(i, matrix)
+    }
+    if (broken.size === before) return
+    mesh.instanceMatrix.needsUpdate = true
+    if (foliage) foliage.mesh.instanceMatrix.needsUpdate = true
+  }
+  function reset() {
+    if (!broken.size) return
+    broken.clear()
+    mesh.instanceMatrix.array.set(original)
+    mesh.instanceMatrix.needsUpdate = true
+    if (foliage && leaves) {
+      foliage.mesh.instanceMatrix.array.set(leaves)
+      foliage.mesh.instanceMatrix.needsUpdate = true
+    }
+  }
+  return { damage, reset }
+}
 
 function batch(
   scene: T.Scene,
@@ -44,6 +108,7 @@ function pines(scene: T.Scene, branch: T.Texture) {
   const random = randomSource(379)
   const trunks: T.Object3D[] = []
   const boughs: T.Object3D[] = []
+  const offsets = [0]
   const colors: T.Color[] = []
   const distant: T.Object3D[] = []
   function pine(x: number, z: number, h: number, base = 0.18) {
@@ -69,6 +134,7 @@ function pines(scene: T.Scene, branch: T.Texture) {
       boughs.push(bough)
       colors.push(tint)
     }
+    offsets.push(boughs.length)
   }
   for (const [x, z, h, base] of [
     [-4.55, -1.3, 11, 0.34],
@@ -99,7 +165,7 @@ function pines(scene: T.Scene, branch: T.Texture) {
   const bark = new T.CylinderGeometry(0.18, 1, 1, 9).translate(0, 0.5, 0)
   const stems = batch(scene, bark, new T.MeshLambertMaterial({ color: 0x382c38 }), trunks)
   stems.castShadow = true
-  batch(
+  const branches = batch(
     scene,
     boughGeometry(),
     new T.MeshBasicMaterial({
@@ -130,8 +196,13 @@ function pines(scene: T.Scene, branch: T.Texture) {
   const pos = tree.getAttribute("position")
   for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + random() * 0.053)
   tree.computeVertexNormals()
-  batch(scene, tree, new T.MeshLambertMaterial({ color: 0x273d4d, emissive: 0x12142b }), distant)
-  return stems
+  const far = batch(
+    scene,
+    tree,
+    new T.MeshLambertMaterial({ color: 0x273d4d, emissive: 0x12142b }),
+    distant,
+  )
+  return { stems, branches, offsets, far }
 }
 
 function stones(scene: T.Scene, soil: T.Texture) {
@@ -211,12 +282,48 @@ function meadow(scene: T.Scene) {
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3))
   const grass = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }))
   scene.add(grass)
-  batch(scene, new T.IcosahedronGeometry(), new T.MeshBasicMaterial(), flowers, petals)
+  const blooms = batch(
+    scene,
+    new T.IcosahedronGeometry(),
+    new T.MeshBasicMaterial(),
+    flowers,
+    petals,
+  )
+  return { grass, blooms }
 }
 
 export function makeForest(scene: T.Scene, branch: T.Texture, soil: T.Texture) {
-  meadow(scene)
-  const trunks = pines(scene, branch)
+  const { grass, blooms } = meadow(scene)
+  const { stems: trunks, branches, offsets, far } = pines(scene, branch)
   const rocks = stones(scene, soil)
-  return { trunks, rocks }
+  const props = [
+    breakable(trunks, "tree", { mesh: branches, offsets }),
+    breakable(rocks, "rock"),
+    breakable(far, "tree"),
+    breakable(blooms, "flower"),
+  ]
+  const blades = grass.geometry.getAttribute("position")
+  const rest = blades.array.slice()
+  const root = new T.Vector3()
+  return {
+    trunks,
+    rocks,
+    far,
+    damage(blast: T.Sphere, scatter: Scatter) {
+      for (const group of props) group.damage(blast, scatter)
+      // Each clump contains six triangles. Collapse the whole clump together.
+      let changed = false
+      for (let i = 0; i < blades.count; i += 18) {
+        if (!blast.containsPoint(root.fromArray(rest, i * 3))) continue
+        blades.array.fill(0, i * 3, (i + 18) * 3)
+        changed = true
+      }
+      if (changed) blades.needsUpdate = true
+    },
+    reset() {
+      for (const group of props) group.reset()
+      blades.array.set(rest)
+      blades.needsUpdate = true
+    },
+  }
 }

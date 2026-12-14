@@ -1,4 +1,5 @@
 import * as T from "three"
+import { breakableCastle, type Section } from "./ruins"
 
 const { sin, cos, PI } = Math
 const tau = PI * 2
@@ -127,6 +128,14 @@ export function createCastle(scene: T.Scene) {
   const glass = new Batch()
   const glow = new Batch()
   const cloth = new Batch()
+  // Keep one draw call per material, but remember which faces belong to each building.
+  const sections: Section[] = []
+  function boundary() {
+    sections.push({
+      vertex: solid.positions.length / 3,
+      details: [glass.indices.length, glow.indices.length, cloth.indices.length],
+    })
+  }
   let seed = 41615
   function rand() {
     seed = (seed * 16807) % 2147483647
@@ -298,6 +307,7 @@ export function createCastle(scene: T.Scene) {
   }
 
   function tower(x: number, z: number, r: number, y: number, tip = 0, flag = 0, base = 13.6) {
+    boundary()
     const n = r > 2 ? 16 : 12
     const step = tau / n
     const end = y - 0.76
@@ -333,6 +343,7 @@ export function createCastle(scene: T.Scene) {
   }
 
   function wall(x: number, z: number, u: number, v: number, y: number) {
+    boundary()
     const d = Math.hypot(u - x, v - z)
     const a = Math.atan2(z - v, u - x)
     function piece(
@@ -384,6 +395,7 @@ export function createCastle(scene: T.Scene) {
 
   // Great hall, with a tall gable and recessed tracery on the south end.
   function hall(x: number, z: number, w: number, d: number, y: number, tip: number) {
+    boundary()
     block(x, (y + 14) / 2, z, w, y - 14, d, stone)
     block(x, y - 0.23, z, w + 0.5, 0.42, d + 0.45, trim)
     const front = z + d / 2
@@ -424,17 +436,6 @@ export function createCastle(scene: T.Scene) {
 
   // The keep steps down asymmetrically from the high lantern to the outer wards.
   hall(17, -2, 13, 10, 23.9, 28.5)
-  hall(9.69, 3, 5.5, 7, 23.65, 27.78)
-  hall(23, 4, 5.45, 7, 22, 25.8)
-  tower(19, 3, 2.49, 30.7, 38, 3.72)
-  tower(5.35, -2, 1.98, 25.7, 31.8, 2.75)
-  tower(27.6, -2, 1.83, 26.5, 32.8, 2.31)
-  tower(12.8, -5, 1.41, 27.8, 33.35)
-  tower(23.4, -5, 1.23, 28.3, 33.4)
-  tower(14.82, 5.2, 1.35, 26.1, 31.45)
-  tower(22.68, 4.2, 1.4, 26, 30.58)
-  tower(7.7, 6, 1.41, 22.6, 26)
-  tower(30.4, 4.1, 1.64, 22.2, 26.4)
   for (let i = -3; i <= 3; i++) {
     windowAt(new V(17 + i * 1.37, 19.2, -7), PI, 0.58, 3.28, true)
     windowAt(
@@ -445,12 +446,23 @@ export function createCastle(scene: T.Scene) {
       Math.abs(i) <= 1,
     )
   }
+  hall(9.69, 3, 5.5, 7, 23.65, 27.78)
+  hall(23, 4, 5.45, 7, 22, 25.8)
+  tower(19, 3, 2.49, 30.7, 38, 3.72)
   for (const side of [-1, 1]) {
     const x = 19 + side * 2.32
     course(x, 3, 8, 26.8, 0, 28.2, 0.62, shade, trim)
     course(x, 3, 8, 28.2, 0.62, 31.18, 0.62, stone, trim)
     spire(x, 3, 31.18, 0.8, 34.12)
   }
+  tower(5.35, -2, 1.98, 25.7, 31.8, 2.75)
+  tower(27.6, -2, 1.83, 26.5, 32.8, 2.31)
+  tower(12.8, -5, 1.41, 27.8, 33.35)
+  tower(23.4, -5, 1.23, 28.3, 33.4)
+  tower(14.82, 5.2, 1.35, 26.1, 31.45)
+  tower(22.68, 4.2, 1.4, 26, 30.58)
+  tower(7.7, 6, 1.41, 22.6, 26)
+  tower(30.4, 4.1, 1.64, 22.2, 26.4)
   const ward = [
     [1, 10],
     [10, 15],
@@ -479,6 +491,7 @@ export function createCastle(scene: T.Scene) {
   // Portcullis, double archivolt and sunburst seal.
   tower(10, 15.85, 1.37, 21, 24.35)
   tower(16, 15.85, 1.37, 21, 24.35)
+  boundary()
   block(13, 17.27, 15.93, 4.32, 6.94, 4.14, stone)
   block(13, 20.65, 15.93, 4.53, 0.36, 4.44, trim)
   for (let i = -3; i <= 3; i++) block(13 + i * 0.77, 21.1, 17.84, 0.41, 0.57, 0.55, stone)
@@ -570,6 +583,7 @@ export function createCastle(scene: T.Scene) {
   }
   halo(new V(13, 20.65, 18.36), 0, 1.56, 1.56, 0.43)
 
+  boundary()
   const masonry = solid
   solid = new Batch()
   // The headland is undercut on the west. Each ring shares the same fault lines,
@@ -790,7 +804,8 @@ export function createCastle(scene: T.Scene) {
   }
 
   const surface = { vertexColors: true, side: T.DoubleSide }
-  group.add(masonry.mesh(new T.MeshLambertMaterial({ ...surface, map: stoneTexture(false) })))
+  const walls = masonry.mesh(new T.MeshLambertMaterial({ ...surface, map: stoneTexture(false) }))
+  group.add(walls)
   group.add(solid.mesh(new T.MeshLambertMaterial({ ...surface, map: stoneTexture(true) })))
   const windows = glass.mesh(new T.MeshBasicMaterial(surface))
   const bloom = glow.mesh(
@@ -829,5 +844,6 @@ export function createCastle(scene: T.Scene) {
     bloom.material.opacity = 0.87 + 0.078 * sin(6 * time) + 0.042 * sin(10.3 * time)
   }
   update(0)
-  return { update }
+  const damage = breakableCastle(group.position, sections, walls, [windows, bloom, banners])
+  return { group, update, ...damage }
 }
