@@ -107,7 +107,7 @@ The workflow checks the code, runs the tests, then builds with `npm run build --
 
 ### Automatic PR previews
 
-After a same-repository PR to `main` passes CI, the Pages workflow checks and builds the preview automatically. Open the deployment run's summary for the link, such as `/konosuba/dev-0123456789ab/` (the first 12 characters of the PR's commit SHA). To refresh immediately, run **Deploy to GitHub Pages** on `main` with no inputs.
+After a same-repository PR to `main` passes CI, the Pages workflow checks and builds the preview automatically. After publishing, look under **PR preview** in the Actions graph (or in the run summary) for the link, such as `/konosuba/dev-0123456789ab/` (the first 12 characters of the PR's commit SHA). To refresh immediately, run **Deploy to GitHub Pages** on `main` with no inputs.
 
 A CI-triggered run previews the exact passing commit if it is still the head of an open, non-draft PR. A push to `main` or a manual run instead selects the newest eligible PR whose current head passed CI. Each deploy serves one preview; the old URL goes away when another commit is published. Fork PRs are not eligible: the preview is public and shares the production origin. Production is still built from `main` at `/konosuba/`; a failed preview does not block production updates from pushes to `main`.
 
