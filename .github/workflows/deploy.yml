@@ -5,46 +5,70 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      preview_sha:
-        description: Full commit SHA to preview (trusted code only; blank deploys production alone)
-        type: string
-        required: false
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions: {}
 
 concurrency:
-  group: github-pages
+  # An ineligible CI run must not displace a pending production deploy.
+  group: >-
+    ${{ (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.event == 'pull_request' &&
+    github.event.workflow_run.conclusion == 'success' &&
+    github.event.workflow_run.head_repository.id == github.event.repository.id))
+    && 'github-pages' || format('github-pages-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
-  preview:
-    name: Build commit preview
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview_sha != ''
+  select:
+    name: Select a passing pull request
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id))
     permissions:
-      contents: read # Check out the requested commit.
+      actions: read # Verify the CI run belongs to the selected commit.
+      contents: read # Load the trusted selector from main.
+      pull-requests: read # Inspect open pull requests.
     runs-on: ubuntu-latest
     outputs:
+      sha: ${{ steps.preview.outputs.sha }}
       directory: ${{ steps.preview.outputs.directory }}
+      number: ${{ steps.preview.outputs.number }}
     steps:
-      - name: Validate preview SHA
-        id: preview
-        env:
-          PREVIEW_SHA: ${{ inputs.preview_sha }}
-        run: |
-          if [[ ! "$PREVIEW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Enter the full 40-character lowercase commit SHA."
-            exit 1
-          fi
-          echo "directory=dev-${PREVIEW_SHA:0:12}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.preview_sha }}
+          persist-credentials: false
+      - name: Resolve preview commit
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/select-pages-preview.sh
+
+  preview:
+    name: Check and build the preview
+    needs: select
+    if: needs.select.outputs.sha != ''
+    permissions:
+      contents: read # Check out the verified same-repository commit.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.select.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
+          package-manager-cache: false
       - run: npm ci
+      - run: npm run check
+      - run: npm test
       - run: npm run build -- --base ./
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -54,23 +78,27 @@ jobs:
           retention-days: 1
 
   build:
-    name: Check and build
-    needs: preview
-    # A normal main push skips the optional preview job.
+    name: Check and build production
+    needs: [select, preview]
+    # A failed preview must not block a production deploy on a push to main.
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' &&
-      (needs.preview.result == 'success' || needs.preview.result == 'skipped') }}
+      (github.event_name == 'push' ||
+      (needs.select.result == 'success' &&
+      (needs.preview.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && needs.preview.result == 'skipped')))) }}
     permissions:
       contents: read # Check out the game source.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
-          cache: npm
+          package-manager-cache: false
       - run: npm ci
       - run: npm run check
       - run: npm test
@@ -80,14 +108,14 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: pages-preview
-          path: dist/${{ needs.preview.outputs.directory }}/
+          path: dist/${{ needs.select.outputs.directory }}/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist
 
   deploy:
     name: Publish to Pages
-    needs: [preview, build]
+    needs: [select, preview, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     permissions:
       pages: write # Publish the Pages artifact.
@@ -103,6 +131,7 @@ jobs:
         if: needs.preview.result == 'success'
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-          PREVIEW_DIR: ${{ needs.preview.outputs.directory }}
+          PREVIEW_DIR: ${{ needs.select.outputs.directory }}
+          PR_NUMBER: ${{ needs.select.outputs.number }}
         run: |
-          printf 'Preview: [%s](%s/%s/)\n' "$PREVIEW_DIR" "${PAGE_URL%/}" "$PREVIEW_DIR" >> "$GITHUB_STEP_SUMMARY"
+          printf 'PR #%s preview: [%s](%s/%s/)\n' "$PR_NUMBER" "$PREVIEW_DIR" "${PAGE_URL%/}" "$PREVIEW_DIR" >> "$GITHUB_STEP_SUMMARY"
