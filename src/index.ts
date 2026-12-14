@@ -232,6 +232,8 @@ async function play() {
           : ""
     if (notice.textContent !== message) notice.textContent = message
     const motion = reduced.matches ? 0 : time
+    const speech =
+      !subtitle || age >= impact ? "silent" : subtitle === "chantFinal" ? "shout" : "chant"
     hero.animate(
       motion,
       dt,
@@ -241,6 +243,7 @@ async function play() {
       state.raise * 0.57 + state.flash,
       state.fallen,
       lift,
+      speech,
     )
     world.update(motion, state.daylight, camera, position)
     const preview =

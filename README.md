@@ -59,7 +59,7 @@ To use a different recording, select **Choose audio** and open an MP3 or WAV fil
 
 ## Assets
 
-The character is modeled in code from the supplied references. The castle, terrain, trees, magic circles and explosion use Three.js geometry. Local artwork in `public/` supplies the portrait, action icon and sky, trail and branch textures. The game does not request audio or video from external sites.
+The character is modeled in code from the supplied references. Orbit to the front and zoom in to see the eye blink, the brow lower during casting and the mouth change from chanting to shouting. These expressions follow the spell cues rather than individual sounds in the recording. The castle, terrain, trees, magic circles and explosion use Three.js geometry. Local artwork in `public/` supplies the portrait, action icon and sky, trail and branch textures. The game does not request audio or video from external sites.
 
 The two clips in `src/audio/` are cut from the supplied [chant compilation](https://www.youtube.com/watch?v=Msk9Bf2RMyA&t=56s). The subtitle cues are game adaptations, not official transcripts or translations. The first clip corresponds to the [castle training scene](https://konosuba.com/1st/story/?mode=detail&id=04).
 

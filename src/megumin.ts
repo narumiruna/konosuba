@@ -1,5 +1,6 @@
 import * as T from "three"
 import { cloak } from "./hero/cloak"
+import { expression, type Speech } from "./hero/expression"
 import { head } from "./hero/head"
 import { staff } from "./hero/staff"
 import { arm, bodice, leg, skirt } from "./hero/tailoring"
@@ -41,6 +42,7 @@ export function createMegumin(scene: T.Scene) {
   neck.position.y = 50
   spine.add(neck)
   head().finish(neck, material)
+  const express = expression(neck, material)
   const flutter = cloak(spine, material)
   const limbs = [-1, 1].map((s) => {
     const [upper, lower] = arm(s)
@@ -73,6 +75,7 @@ export function createMegumin(scene: T.Scene) {
     light: number,
     fallen = 0,
     jump = 0,
+    speech: Speech = "silent",
   ) {
     const delta = angle - root.rotation.y
     root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-12 * dt))
@@ -102,6 +105,7 @@ export function createMegumin(scene: T.Scene) {
       -0.095 + 0.065 * step + 0.12 * swing + 0.037 * Math.sin(time * 1.3),
       -0.045 + 0.04 * lift,
     )
+    express(time, lift, fallen, speech)
     const flight = cycle * cycle * sprint
     dress.rotation.x = 0.03 + 0.07 * stride + 0.29 * sprint - 0.18 * flight + 0.47 * fallen
     dress.scale.z = 1 + 0.27 * sprint + 0.13 * flight
