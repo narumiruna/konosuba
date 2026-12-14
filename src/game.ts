@@ -4,6 +4,62 @@ import { height, pathX, roadWidth } from "./terrain"
 export const release = 2.8
 export const impact = 3.25
 export const duration = 8
+const chantCall = 1.12
+const chantFinal = release - 0.56
+
+// Seconds from the start of each recording. Both include the blast and its trailing echo.
+const scripts = {
+  castle: {
+    lines: [
+      [0.55, "chantOpening"],
+      [3.55, "chantLaw"],
+      [5.65, "chantHeat"],
+      [8.45, "chantRuin"],
+      [10.65, "chantCall"],
+    ],
+    shout: 15.1,
+    hit: 18.8,
+  },
+  thunder: {
+    lines: [
+      [1.1, "chantTower"],
+      [4.3, "chantThunder"],
+      [7.65, "chantHour"],
+      [8.85, "chantAwaken"],
+      [10.85, "chantMadness"],
+      [13.4, "chantPierce"],
+    ],
+    shout: 14.45,
+    hit: 17.2,
+  },
+} as const
+export type Chant = keyof typeof scripts
+
+export function chantTiming(seconds = 0, chant?: Chant) {
+  const script = chant && scripts[chant]
+  const hit = script?.hit ?? seconds + 0.08
+  const extra = Math.max(0, hit - impact)
+  const stretchUntil = chantFinal + extra
+  return {
+    voiceAt: Math.max(0, impact - hit),
+    finalAt: script?.shout ?? stretchUntil,
+    releaseAt: release + extra,
+    impactAt: impact + extra,
+    includesBlast: !!script,
+    subtitle(elapsed: number) {
+      if (!script) return undefined
+      if (elapsed >= script.hit) return ""
+      if (elapsed >= script.shout) return "chantFinal"
+      return script.lines.findLast(([at]) => at <= elapsed)?.[1] ?? ""
+    },
+    // Stretch only the build-up. Projectile flight and recovery run at normal speed.
+    age(elapsed: number) {
+      if (elapsed < stretchUntil) return (elapsed / stretchUntil) * chantFinal
+      return Math.min(duration, elapsed - extra)
+    },
+  }
+}
+
 export const blastRadius = 22
 export const gate = new T.Vector3(13, 17, -84)
 const { smoothstep, clamp } = T.MathUtils
@@ -24,7 +80,13 @@ export function phase(age: number) {
   const label = ready ? "spell" : blast < 0 ? "casting" : "recovery"
   const seconds = Math.ceil(duration - age)
   const chant =
-    age < 1.36 ? "chantOpening" : age < 2.56 ? "chantCall" : blast < 0.7 ? "chantFinal" : ""
+    age < chantCall
+      ? "chantOpening"
+      : age < chantFinal
+        ? "chantCall"
+        : blast < 0.7
+          ? "chantFinal"
+          : ""
   const fallen = smoothstep(blast, 0.72, 1.62) * (1 - smoothstep(age, duration - 0.96, duration))
   const raise = smoothstep(age, 0, 1.95) * (1 - smoothstep(blast, 0.12, 1.24))
   const flash = Math.exp(-Math.abs(blast) * 5.4)

@@ -2,11 +2,8 @@ import * as T from "three"
 import { height, randomSource } from "../terrain"
 import { smolder } from "./smolder"
 
-export type Scatter = (
-  center: T.Vector3,
-  material: "masonry" | "rock" | "wood",
-  size: number,
-) => void
+export type DebrisKind = "masonry" | "rock" | "wood"
+export type Scatter = (center: T.Vector3, material: DebrisKind, size: number) => void
 
 export function createDebris(scene: T.Scene) {
   const smoke = smolder(scene)

@@ -1,5 +1,16 @@
 import * as T from "three"
-import { duration, gate, impact, jumpDuration, jumpHeight, Orbit, phase, walk } from "./game"
+import { setupChant } from "./chant"
+import {
+  chantTiming,
+  duration,
+  gate,
+  impact,
+  jumpDuration,
+  jumpHeight,
+  Orbit,
+  phase,
+  walk,
+} from "./game"
 import { setupLanguage } from "./i18n"
 import { controls, get } from "./input"
 import { createMegumin } from "./megumin"
@@ -26,9 +37,9 @@ async function play() {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
-  const world = await createWorld(scene)
-  const spell = createSpell(scene)
   const sound = new SpellSound()
+  const [world, chooseChant] = await Promise.all([createWorld(scene), setupChant(messages)])
+  const spell = createSpell(scene)
   const hero = createMegumin(scene)
   // Track the trail separately so jumping does not move the camera or the reticle.
   const position = new T.Vector3()
@@ -39,6 +50,8 @@ async function play() {
   const camera = orbit.camera
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
   let age = duration
+  let castAt = 0
+  let timing = chantTiming()
   let time = 0
   let angle = 0
   let last = 0
@@ -100,7 +113,10 @@ async function play() {
     if (!valid) return
     age = 0
     previewAt = -Infinity
-    sound.play()
+    castAt = time
+    const clip = chooseChant()
+    timing = chantTiming(clip?.audio.duration, clip?.chant)
+    sound.play(timing, position.distanceTo(aim), clip?.audio)
     angle = Math.atan2(position.x - aim.x, position.z - aim.z)
     if (!projectAim()) {
       orbit.yaw = angle
@@ -159,9 +175,15 @@ async function play() {
     const dt = Math.min(0.16, elapsed)
     time += elapsed
     const wasCasting = age < duration
-    if (age < impact && age + elapsed >= impact) world.destroy(aim, reduced.matches)
-    age = Math.min(duration, age + elapsed)
-    if (wasCasting && age >= impact) world.updateDebris(age - impact)
+    if (wasCasting) {
+      const next = timing.age(time - castAt)
+      if (age < impact && next >= impact) {
+        const material = world.destroy(aim, reduced.matches)
+        if (material && next < impact + 2) sound.breakApart(material)
+      }
+      age = next
+      if (age >= impact) world.updateDebris(age - impact)
+    }
     const state = phase(age)
     const { right, forward, running, ax, ay } = input.read(dt)
     const heading = state.ready ? walk(position, right, forward, orbit.yaw, dt, running) : null
@@ -200,8 +222,9 @@ async function play() {
     fill.style.transform = `scaleX(${state.mana})`
     const power = `${Math.round(state.mana * 100)} / 100`
     if (mp.textContent !== power) mp.textContent = power
-    const message = state.chant
-      ? text[state.chant]
+    const subtitle = state.ready ? "" : (timing.subtitle(time - castAt) ?? state.chant)
+    const message = subtitle
+      ? text[subtitle]
       : input.lockFailed()
         ? text.lockFailed
         : !valid

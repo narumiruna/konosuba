@@ -65,6 +65,23 @@
           <dt data-i18n="touchTitle"></dt><dd data-i18n="touchHelp"></dd>
           <dt data-i18n="keysTitle"></dt><dd data-i18n="keysHelp"></dd>
           <dt data-i18n="reset"></dt><dd data-i18n="resetHelp"></dd>
+          <dt id="voice-title" data-i18n="voiceTitle"></dt>
+          <dd>
+            <select id="voice-mode" aria-labelledby="voice-title">
+              <option value="random" data-i18n="voiceRandom"></option>
+              <option value="castle" data-i18n="voiceCastle"></option>
+              <option value="thunder" data-i18n="voiceThunder"></option>
+              <option value="off" data-i18n="voiceOff"></option>
+              <option value="custom" data-i18n="voiceCustom" hidden></option>
+            </select>
+            <p id="voice-help" data-i18n="voiceHelp"></p>
+            <input hidden type="file" id="voice-file" accept="audio/*,.m4a,.wav,.mp3" />
+            <div class="voice-actions">
+              <button type="button" id="voice-choose" aria-describedby="voice-help" data-i18n="voiceChoose"></button>
+              <button type="button" id="voice-clear" data-i18n="voiceClear" hidden></button>
+            </div>
+            <div id="voice-status" role="status"></div>
+          </dd>
         </dl>
         <form method="dialog"><button type="submit" id="reset" data-i18n="restart"></button><button type="submit" data-i18n="resume"></button></form>
       </dialog>

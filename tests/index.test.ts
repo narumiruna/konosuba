@@ -3,6 +3,7 @@ import { expect, test } from "vitest"
 import { createCastle } from "../src/castle"
 import {
   blastRadius,
+  chantTiming,
   duration,
   gate,
   impact,
@@ -16,6 +17,53 @@ import {
 } from "../src/game"
 import { createMegumin } from "../src/megumin"
 import { height, roadside } from "../src/terrain"
+
+test("a short shout ends just before impact without changing the default cast", () => {
+  const cue = chantTiming(0.9)
+  expect(cue.voiceAt + 0.9).toBeCloseTo(impact - 0.08)
+  for (const t of [0, 1.25, release, impact, duration]) {
+    expect(cue.age(t)).toBeCloseTo(t)
+    expect(chantTiming().age(t)).toBeCloseTo(t)
+  }
+})
+
+test.each([4, 7.6, 30])("a %s-second recording only extends the opening chant", (seconds) => {
+  const cue = chantTiming(seconds)
+  expect(cue.voiceAt).toBe(0)
+  expect(cue.impactAt).toBeCloseTo(seconds + 0.08)
+  expect(cue.impactAt - cue.releaseAt).toBeCloseTo(impact - release)
+  expect(phase(cue.age(0)).chant).toBe("chantOpening")
+  expect(phase(cue.age(cue.finalAt * 0.75)).chant).toBe("chantCall")
+  expect(phase(cue.age(cue.finalAt + 0.01)).chant).toBe("chantFinal")
+  expect(cue.age(cue.releaseAt)).toBeCloseTo(release)
+  expect(cue.age(cue.impactAt - 0.01)).toBeLessThan(impact)
+  expect(cue.age(cue.impactAt + 0.01)).toBeGreaterThan(impact)
+  expect(cue.age(cue.impactAt + duration - impact)).toBeCloseTo(duration)
+  expect(cue.age(cue.impactAt + 30)).toBe(duration)
+})
+
+test.each([
+  ["castle", 27, 15.1, 18.8, "chantOpening", "chantCall"],
+  ["thunder", 21, 14.45, 17.2, "chantTower", "chantPierce"],
+] as const)(
+  "%s follows the recorded cast, not the end of its echo",
+  (chant, length, shout, hit, first, last) => {
+    const cue = chantTiming(length, chant)
+    expect(cue.voiceAt).toBe(0)
+    expect(cue.includesBlast).toBe(true)
+    expect(cue.subtitle(0)).toBe("")
+    expect(cue.subtitle(1.5)).toBe(first)
+    expect(cue.subtitle(shout - 0.05)).toBe(last)
+    expect(cue.subtitle(shout)).toBe("chantFinal")
+    expect(cue.subtitle(hit)).toBe("")
+    expect(cue.finalAt).toBe(shout)
+    expect(cue.impactAt).toBeCloseTo(hit)
+    expect(cue.age(hit - 0.45)).toBeCloseTo(release)
+    expect(cue.age(hit - 0.01)).toBeLessThan(impact)
+    expect(cue.age(hit)).toBeCloseTo(impact)
+    expect(cue.age(hit + duration - impact)).toBeCloseTo(duration)
+  },
+)
 
 test("the projectile consumes all MP before impact and recovery completes with the pose", () => {
   expect(phase(0)).toMatchObject({ mana: 1, ready: false, fallen: 0 })
