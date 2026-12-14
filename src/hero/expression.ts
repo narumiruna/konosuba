@@ -59,20 +59,21 @@ export function expression(parent: T.Object3D, material: T.Material) {
     if (!small) {
       for (let i = 0; i < dye.count; i++) {
         const radius = Math.floor(i / (sides + 1)) / rings
-        const shade = 1 - 0.29 * radius ** 2
+        const angle = (tau * (i % (sides + 1))) / sides
+        const shade = 1 - 0.19 * radius ** 2 - 0.24 * radius * Math.cos(angle)
         dye.setXYZ(i, dye.getX(i) * shade, dye.getY(i) * shade, dye.getZ(i))
       }
     }
   }
   iris(4.69, 11.09, 2.04, 2.38, 0.2, lash)
-  iris(4.69, 11.02, 1.78, 2.1, 0.26, 0x76203c)
-  iris(4.69, 10.46, 1.64, 1.55, 0.31, 0xc42743)
-  iris(4.69, 9.93, 1.34, 0.94, 0.36, 0xff5841)
-  iris(4.69, 11.45, 1.02, 1.53, 0.41, 0x300f29)
-  iris(4.69, 9.42, 0.63, 0.24, 0.43, 0xffbc64)
+  iris(4.69, 11.02, 1.79, 2.06, 0.26, 0x941d40)
+  iris(4.69, 10.43, 1.61, 1.4, 0.31, 0xdb2947)
+  iris(4.69, 9.92, 1.34, 0.83, 0.36, 0xff5949)
+  iris(4.69, 11.49, 0.99, 1.5, 0.41, 0x310f28)
+  iris(4.67, 9.53, 0.62, 0.21, 0.43, 0xffcd79)
   iris(3.72, 9.73, 0.16, 0.19, 0.43, 0xff9361)
-  iris(5.45, 11.72, 0.6, 0.51, 0.47, 0xffffff)
-  iris(3.52, 10.27, 0.25, 0.28, 0.46, 0xfff6db)
+  iris(5.48, 11.69, 0.66, 0.55, 0.47, 0xffffff)
+  iris(3.56, 10.5, 0.26, 0.28, 0.46, 0xfff6db)
   iris(5.94, 10.91, 0.14, 0.14, 0.49, 0xffffff)
 
   layer(lash, columns, 2, (u, v) => {

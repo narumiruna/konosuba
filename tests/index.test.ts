@@ -1,4 +1,14 @@
-import { Box3, Group, MeshBasicMaterial, Raycaster, Scene, Vector2, Vector3 } from "three"
+import {
+  Box3,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+} from "three"
 import { expect, test } from "vitest"
 import { createCastle } from "../src/castle"
 import {
@@ -17,6 +27,7 @@ import {
 } from "../src/game"
 import { cloak } from "../src/hero/cloak"
 import { expression } from "../src/hero/expression"
+import { head } from "../src/hero/head"
 import { createMegumin } from "../src/megumin"
 import { height, roadside } from "../src/terrain"
 
@@ -152,6 +163,56 @@ test.each([false, true])(
     }
   },
 )
+
+test("the underside of the brim stays continuous across the crown seam", () => {
+  const hat = head().finish(new Group(), new MeshBasicMaterial({ side: DoubleSide }))
+  const raycaster = new Raycaster(new Vector3(), new Vector3(0, 1, 0), 0, 6)
+  // Sample from just above the ears, across the 20.5 cm crown radius.
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4
+    const heights = [18, 19, 20, 21, 22, 23].map((r) => {
+      raycaster.ray.origin.set(r * Math.sin(a), 21, r * Math.cos(a))
+      const hit = raycaster.intersectObject(hat)[0]
+      expect(hit).toBeDefined()
+      return hit.point.y
+    })
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.6)
+  }
+})
+
+test("head and facial features stay finite through blinking, casting and recovery", () => {
+  const neck = new Group()
+  const material = new MeshBasicMaterial()
+  function checkGeometry(mesh: Mesh) {
+    const { position, normal } = mesh.geometry.attributes
+    expect(position.array.every(Number.isFinite)).toBe(true)
+    expect(normal.array.every(Number.isFinite)).toBe(true)
+    return position.array
+  }
+  checkGeometry(head().finish(neck, material))
+
+  const features = new Group()
+  const pose = expression(features, material)
+  const mesh = features.children[0]
+  if (!(mesh instanceof Mesh)) throw new Error("Expected a facial expression mesh")
+  const positions = () => checkGeometry(mesh).slice()
+
+  const rest = positions()
+  pose(3.16, 0, 0, "silent")
+  const closing = positions()
+  pose(3.23, 0, 0, "silent")
+  const closed = positions()
+  expect(closing).not.toEqual(rest)
+  expect(closed).not.toEqual(closing)
+  pose(4, 0.6, 0, "chant")
+  positions()
+  pose(5, 1, 0, "shout")
+  positions()
+  pose(6, 0, 1, "silent")
+  positions()
+  pose(0, 0, 0, "silent")
+  expect(positions()).toEqual(rest)
+})
 
 test("facial expressions follow the chant and reset to the resting pose", () => {
   const features = new Group()

@@ -43,6 +43,8 @@ export function celMaterial() {
         float facing=clamp(dot(N,V),0.,1.);
         float edge=1.-facing;
         float diffuse=.12*sun+.23*smoothstep(-.08,.025,sun)+.10*smoothstep(.55,.65,sun);
+        // Soften the shadow boundary on the face only.
+        if(kind<-.5) diffuse=.13+.10*sun+.11*smoothstep(-.42,.37,sun)+.10*smoothstep(.46,.74,sun);
         vec3 sky=mix(vec3(.56,.47,.54),vec3(.81,.75,.87),.5+.5*N.y);
         vec3 shade=dye*(sky+diffuse*vec3(1.,.78,.5));
         shade+=vec3(.065,.046,.083)*smoothstep(.25,.7,dot(N,normalize(vec3(.65,.7,.3))));
