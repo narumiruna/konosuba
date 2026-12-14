@@ -124,14 +124,35 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      preview_url: ${{ steps.preview-link.outputs.url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
       - name: Show the preview URL
+        id: preview-link
         if: needs.preview.result == 'success'
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           PREVIEW_DIR: ${{ needs.select.outputs.directory }}
           PR_NUMBER: ${{ needs.select.outputs.number }}
         run: |
-          printf 'PR #%s preview: [%s](%s/%s/)\n' "$PR_NUMBER" "$PREVIEW_DIR" "${PAGE_URL%/}" "$PREVIEW_DIR" >> "$GITHUB_STEP_SUMMARY"
+          url="${PAGE_URL%/}/$PREVIEW_DIR/"
+          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
+          printf 'PR #%s preview: [%s](%s)\n' "$PR_NUMBER" "$PREVIEW_DIR" "$url" >> "$GITHUB_STEP_SUMMARY"
+
+  preview-link:
+    name: PR preview
+    needs: deploy
+    if: needs.deploy.outputs.preview_url != ''
+    permissions: {}
+    runs-on: ubuntu-latest
+    # Display the published preview URL in the Actions graph without a second Pages deploy.
+    environment:
+      name: github-pages-preview
+      url: ${{ needs.deploy.outputs.preview_url }}
+    steps:
+      - name: Check that the published preview responds
+        env:
+          PREVIEW_URL: ${{ needs.deploy.outputs.preview_url }}
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 10 --output /dev/null -- "$PREVIEW_URL"
