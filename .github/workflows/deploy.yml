@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      preview_sha:
+        description: Full commit SHA to preview (trusted code only; blank deploys production alone)
+        type: string
+        required: false
 
 permissions: {}
 
@@ -13,9 +18,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preview:
+    name: Build commit preview
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview_sha != ''
+    permissions:
+      contents: read # Check out the requested commit.
+    runs-on: ubuntu-latest
+    outputs:
+      directory: ${{ steps.preview.outputs.directory }}
+    steps:
+      - name: Validate preview SHA
+        id: preview
+        env:
+          PREVIEW_SHA: ${{ inputs.preview_sha }}
+        run: |
+          if [[ ! "$PREVIEW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Enter the full 40-character lowercase commit SHA."
+            exit 1
+          fi
+          echo "directory=dev-${PREVIEW_SHA:0:12}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.preview_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run build -- --base ./
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pages-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     name: Check and build
-    if: github.ref == 'refs/heads/main'
+    needs: preview
+    # A normal main push skips the optional preview job.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.preview.result == 'success' || needs.preview.result == 'skipped') }}
     permissions:
       contents: read # Check out the game source.
     runs-on: ubuntu-latest
@@ -31,13 +75,20 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build -- --base ./
+      - name: Add preview to the Pages artifact
+        if: needs.preview.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pages-preview
+          path: dist/${{ needs.preview.outputs.directory }}/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist
 
   deploy:
     name: Publish to Pages
-    needs: build
+    needs: [preview, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     permissions:
       pages: write # Publish the Pages artifact.
       id-token: write # Verify the deployment source with OIDC.
@@ -48,3 +99,10 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+      - name: Show the preview URL
+        if: needs.preview.result == 'success'
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PREVIEW_DIR: ${{ needs.preview.outputs.directory }}
+        run: |
+          printf 'Preview: [%s](%s/%s/)\n' "$PREVIEW_DIR" "${PAGE_URL%/}" "$PREVIEW_DIR" >> "$GITHUB_STEP_SUMMARY"

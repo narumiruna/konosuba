@@ -105,6 +105,14 @@ Set **Settings → Pages → Build and deployment → Source** to **GitHub Actio
 
 The workflow checks the code, runs the tests, then builds with `npm run build -- --base ./`. It publishes only `dist/`. Relative asset URLs let the game load from `/konosuba/` instead of the domain root.
 
+### Preview a commit
+
+1. Open **Actions → Deploy to GitHub Pages → Run workflow** and select `main`.
+2. Paste the full 40-character SHA of a trusted commit, such as the head of an in-repository pull request, into `preview_sha`.
+3. Open the preview link in the completed run's summary. For a SHA starting with `0123456789ab`, it is `/konosuba/dev-0123456789ab/`.
+
+Production is still built from `main` and served at `/konosuba/`. The preview is public and shares the production origin, so only preview code you trust. There is one preview per deployment: the next deployment replaces it, or removes it if no SHA is supplied. If the preview build fails, the workflow does not publish a new site.
+
 ## Release workflow
 
 The game is a private npm package. Do not publish it to npm.
