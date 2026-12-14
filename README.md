@@ -2,6 +2,8 @@
 
 A third-person Three.js fan game. Follow the forest trail, choose a target and cast Explosion. The castle is across a ravine. You can aim at it from the trail, but you cannot walk into it.
 
+[Play on GitHub Pages](https://narumiruna.github.io/konosuba/)
+
 ## Play locally
 
 Use Node.js 26 and a browser with WebGL 2 enabled.
@@ -58,9 +60,15 @@ Audit the GitHub Actions and Dependabot configuration:
 prek run zizmor --all-files
 ```
 
+## GitHub Pages
+
+Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions** once. Each push to `main` runs [Deploy to GitHub Pages](.github/workflows/deploy.yml). To redeploy, run the workflow manually on `main`.
+
+The workflow checks the code, runs the tests, then builds with `npm run build -- --base ./`. It publishes only `dist/`. Relative asset URLs let the game load from `/konosuba/` instead of the domain root.
+
 ## Release workflow
 
-This is a private application. Deploy the contents of `dist/` at the site root; do not publish the game to npm.
+The game is a private npm package. Do not publish it to npm.
 
 Create and commit a changeset with each releasable change:
 
