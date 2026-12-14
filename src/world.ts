@@ -3,7 +3,7 @@ import { createCastle } from "./castle"
 import { makeForest } from "./forest"
 import { blastRadius } from "./game"
 import { makeGround, randomSource, ranges, scorchMarks } from "./terrain"
-import { createDebris } from "./vfx/debris"
+import { createDebris, type DebrisKind, type Scatter } from "./vfx/debris"
 import { noiseShader, noiseVolume } from "./vfx/light"
 
 function makeSky(scene: T.Scene, clouds: T.Texture) {
@@ -178,10 +178,16 @@ export async function createWorld(scene: T.Scene) {
     trunks: forest.trunks,
     destroy(aim: T.Vector3, reduced: boolean) {
       const blast = new T.Sphere(aim, blastRadius)
-      const scatter = debris.burst(blast, reduced)
+      const emit = debris.burst(blast, reduced)
+      let material: DebrisKind | undefined
+      const scatter: Scatter = (center, kind, size) => {
+        material ??= kind
+        emit(center, kind, size)
+      }
       castle.damage(blast, scatter)
       forest.damage(blast, scatter)
       scorch.burn(blast)
+      return material
     },
     reset() {
       castle.reset()

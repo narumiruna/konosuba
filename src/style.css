@@ -427,7 +427,7 @@ kbd {
 }
 dialog {
   margin: auto;
-  max-width: min(420px, 90vw);
+  max-width: min(570px, 92vw);
   max-height: 90dvh;
   padding: 26px 30px;
   background: linear-gradient(145deg, #312436, #140e20);
@@ -438,6 +438,16 @@ dialog {
     inset 0 0 0 5px #b3834a;
   color: #fff7e3;
   border-radius: 10px;
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog dl {
+  margin: 0 -8px;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 dialog::backdrop {
   background: #0c0a1b94;
@@ -450,7 +460,7 @@ h2 {
   letter-spacing: 0.12em;
 }
 dt {
-  margin-top: 14px;
+  margin-top: 11px;
   color: var(--gilt);
   font-weight: 700;
 }
@@ -459,10 +469,39 @@ dd {
   line-height: 1.55;
   font-size: 15px;
 }
+#voice-mode {
+  max-width: 100%;
+  margin-block: 3px 8px;
+  padding: 8px 12px;
+  border: 1px solid #b3834a;
+  background: #21172b;
+  color: var(--gilt);
+  font: inherit;
+  border-radius: 6px;
+}
+#voice-help {
+  margin-block: 0;
+}
+.voice-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+dd button {
+  min-height: 40px;
+  padding-inline: 12px;
+  color: var(--gilt);
+  border: 1px solid #b3834a;
+  border-radius: 6px;
+}
+#voice-status {
+  color: var(--gilt);
+  overflow-wrap: anywhere;
+}
 form {
   display: flex;
   gap: 14px;
-  margin-top: 24px;
+  margin-top: 13px;
 }
 form button {
   flex: 1;

@@ -42,13 +42,28 @@ A faint magic circle marks the target as you aim. It fades when the camera stops
 
 The 22 m blast can collapse castle walls and towers, break trees and rocks, and scorch the trail. Damage persists after MP recovers. Cast again to destroy more scenery, or press **R** (on touch, **? → Restart**) to restore the scene, camera, target, starting position, and MP. You can reset even during an explosion.
 
-Casting locks the target and movement for eight seconds. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. Audio is synthesized locally. With reduced motion enabled, the camera stays in place without shaking, nearby effects are scaled to fit the view, and rubble appears without flying debris.
+Casting locks the target and movement until MP recovers. The short cast takes eight seconds. With the episode recordings, recovery finishes about 22 to 24 seconds after you start casting. You can still orbit the camera. After the impact, Megumin collapses and recovers automatically. Open **?** to pause. The browser synthesizes the sound effects locally. With reduced motion enabled, the camera stays in place without shaking, nearby effects are scaled to fit the view, and rubble appears without flying debris.
+
+### Chant audio
+
+Open **? → Chant recording**. By default, each cast randomly selects an available Japanese recording. Choose a specific episode to hear the same chant every time, or select **Effects only (short cast)** for the original timing. Changes apply to the next cast. Sound mutes both the recording and the effects. **R** stops the recording and resets the game without changing this selection.
+
+| Recording              | Source interval | Impact after casting |
+| ---------------------- | --------------- | -------------------- |
+| S1 E4 · Castle         | 00:56–01:23     | 18.8 s               |
+| S2 E5 · Divine thunder | 02:38–02:59     | 17.2 s               |
+
+The clips include the explosion and its echo. The game times the subtitles, projectile and damage to each scene rather than waiting for the recording to end. Starting a new cast stops any remaining echo.
+
+To use a different recording, select **Choose audio** and open an MP3 or WAV file up to 30 seconds and 10 MB. Trim it to end with the final shout. The game plays it at its original speed and uses the short subtitle sequence. **Remove** clears the custom file. It stays in memory in this tab and is never uploaded.
 
 ## Assets
 
-The character is modeled in code from the supplied references. The castle, terrain, trees, magic circles and explosion use Three.js geometry. Local artwork in `public/` supplies the portrait, action icon and sky, trail and branch textures. No third-party character model, audio or video download is required.
+The character is modeled in code from the supplied references. The castle, terrain, trees, magic circles and explosion use Three.js geometry. Local artwork in `public/` supplies the portrait, action icon and sky, trail and branch textures. The game does not request audio or video from external sites.
 
-The three short chant cues are adapted for the game from the [castle training scene in season 1, episode 4](https://konosuba.com/1st/story/?mode=detail&id=04) using a [fan transcription](https://www.youtube.com/watch?v=Msk9Bf2RMyA&t=55s). They are not an official transcript or subtitle translation.
+The two clips in `src/audio/` are cut from the supplied [chant compilation](https://www.youtube.com/watch?v=Msk9Bf2RMyA&t=56s). The subtitle cues are game adaptations, not official transcripts or translations. The first clip corresponds to the [castle training scene](https://konosuba.com/1st/story/?mode=detail&id=04).
+
+Vite includes the episode MP3s in the public build if present. Only distribute recordings you have permission to share. Without them, the game defaults to the short cast and still accepts a local recording.
 
 ## Development
 
